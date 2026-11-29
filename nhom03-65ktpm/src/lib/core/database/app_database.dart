@@ -8,14 +8,23 @@ part 'app_database.g.dart';
 /// Cơ sở dữ liệu cục bộ (SQLite qua Drift) — cache offline của ứng dụng.
 ///
 /// Nguồn dữ liệu chính là Supabase; Drift giữ bản sao để dùng khi mất mạng.
-@DriftDatabase(tables: [Notes, QuizScores, NoteAttachments])
+@DriftDatabase(tables: [Notes, QuizScores, Reminders, Subjects, NoteAttachments])
 class AppDatabase extends _$AppDatabase {
   /// [executor] chỉ dùng cho test (ví dụ `NativeDatabase.memory()`).
-  AppDatabase([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'smart_note'));
+  AppDatabase([QueryExecutor? executor, String databaseName = 'smart_note'])
+    : super(
+        executor ??
+            driftDatabase(
+              name: databaseName,
+              web: DriftWebOptions(
+                sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+                driftWorker: Uri.parse('drift_worker.js'),
+              ),
+            ),
+      );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -26,8 +35,20 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.createTable(quizScores);
       }
-      if (from < 3) {
-        await m.createTable(noteAttachments);
+      if (from < 5) {
+        final rows = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table'",
+        ).get();
+        final existing = rows.map((row) => row.read<String>('name')).toSet();
+        if (!existing.contains(reminders.actualTableName)) {
+          await m.createTable(reminders);
+        }
+        if (!existing.contains(subjects.actualTableName)) {
+          await m.createTable(subjects);
+        }
+        if (!existing.contains(noteAttachments.actualTableName)) {
+          await m.createTable(noteAttachments);
+        }
       }
     },
     beforeOpen: (OpeningDetails details) async {
