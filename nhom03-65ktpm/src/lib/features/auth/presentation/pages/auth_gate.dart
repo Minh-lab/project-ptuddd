@@ -7,7 +7,6 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_loading_indicator.dart';
 import '../../../../core/widgets/app_logo.dart';
 import '../../../notes/presentation/bloc/notes_cubit.dart';
-import '../../../reminders/presentation/widgets/open_reminders_button.dart';
 import '../../../subjects/presentation/widgets/open_classification_button.dart';
 import '../bloc/auth_cubit.dart';
 import '../bloc/auth_state.dart';
@@ -23,10 +22,16 @@ import 'login_page.dart';
 /// Nhờ vậy người dùng đã đăng nhập được vào thẳng app, còn người chưa đăng
 /// nhập không mở được màn hình chính.
 class AuthGate extends StatelessWidget {
-  const AuthGate({required this.dependencies, this.onThemeChanged, super.key});
+  const AuthGate({
+    required this.dependencies,
+    this.themeMode = ThemeMode.system,
+    this.onThemeSelected,
+    super.key,
+  });
 
   final AppDependencies dependencies;
-  final VoidCallback? onThemeChanged;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode>? onThemeSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -46,18 +51,15 @@ class AuthGate extends StatelessWidget {
               notesDependencies: dependencies,
               accountName: state.user?.displayName,
               accountEmail: state.user?.email,
-              onThemeChanged: onThemeChanged,
+              themeMode: themeMode,
+              onThemeSelected: onThemeSelected,
+              logoutAction: const LogoutButton(asListTile: true),
               notesActions: <Widget>[
-                OpenRemindersButton(
-                  reminderRepository: dependencies.reminderRepository,
-                  reminderNotes: dependencies.reminderNotes,
-                ),
                 OpenClassificationButton(
                   subjectRepository: dependencies.subjectRepository,
                   noteClassificationRepository:
                       dependencies.noteClassificationRepository,
                 ),
-                const LogoutButton(closeParentRoute: true),
               ],
             ),
           );

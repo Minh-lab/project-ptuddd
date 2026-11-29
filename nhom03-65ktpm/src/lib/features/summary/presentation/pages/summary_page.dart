@@ -8,12 +8,14 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/widgets/loading_view.dart';
 import '../../domain/repositories/summary_repository.dart';
+import '../../domain/repositories/saved_summary_repository.dart';
 import '../../domain/usecases/summarize_note.dart';
 import '../bloc/summary_cubit.dart';
 import '../bloc/summary_state.dart';
 import '../widgets/summary_mode_labels.dart';
 import '../widgets/summary_mode_selector.dart';
 import '../widgets/summary_result_card.dart';
+import 'saved_summaries_page.dart';
 
 /// Màn kết quả tóm tắt AI (#12).
 ///
@@ -26,6 +28,7 @@ class SummaryPage extends StatelessWidget {
     required this.noteTitle,
     required this.noteContent,
     required this.repository,
+    this.savedRepository,
     this.isDemo = false,
     super.key,
   });
@@ -34,6 +37,7 @@ class SummaryPage extends StatelessWidget {
   final String noteTitle;
   final String noteContent;
   final SummaryRepository repository;
+  final SavedSummaryRepository? savedRepository;
   final bool isDemo;
 
   static Route<void> route({
@@ -41,6 +45,7 @@ class SummaryPage extends StatelessWidget {
     required String noteTitle,
     required String noteContent,
     required SummaryRepository repository,
+    SavedSummaryRepository? savedRepository,
     bool isDemo = false,
   }) {
     return MaterialPageRoute<void>(
@@ -49,6 +54,7 @@ class SummaryPage extends StatelessWidget {
         noteTitle: noteTitle,
         noteContent: noteContent,
         repository: repository,
+        savedRepository: savedRepository,
         isDemo: isDemo,
       ),
     );
@@ -63,14 +69,26 @@ class SummaryPage extends StatelessWidget {
         noteTitle: noteTitle,
         noteContent: noteContent,
       )..summarize(),
-      child: _SummaryView(noteTitle: noteTitle, isDemo: isDemo),
+      child: _SummaryView(
+        noteId: noteId,
+        noteTitle: noteTitle,
+        isDemo: isDemo,
+        savedRepository: savedRepository,
+      ),
     );
   }
 }
 
 class _SummaryView extends StatelessWidget {
-  const _SummaryView({required this.noteTitle, required this.isDemo});
+  const _SummaryView({
+    required this.noteId,
+    required this.noteTitle,
+    required this.isDemo,
+    required this.savedRepository,
+  });
 
+  final String noteId;
+  final SavedSummaryRepository? savedRepository;
   final String noteTitle;
   final bool isDemo;
 
@@ -83,22 +101,41 @@ class _SummaryView extends StatelessWidget {
           eyebrow: isDemo ? 'Tóm tắt demo trên thiết bị' : 'Tóm tắt AI',
           title: noteTitle,
           subtitle: state.mode.hint,
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                ),
-                child: SummaryModeSelector(
-                  selected: state.mode,
-                  onSelected: cubit.selectMode,
+          actions: [
+            if (savedRepository case final repository?)
+              IconButton(
+                tooltip: 'Bản tóm tắt đã lưu',
+                icon: const Icon(Icons.bookmarks_outlined),
+                onPressed: () => Navigator.of(context).push<void>(
+                  SavedSummariesPage.route(
+                    noteId: noteId,
+                    noteTitle: noteTitle,
+                    repository: repository,
+                  ),
                 ),
               ),
-              Expanded(child: _buildBody(state, cubit)),
+          ],
+          toolbar: SummaryModeSelector(
+            selected: state.mode,
+            onSelected: cubit.selectMode,
+          ),
+          body: _buildBody(state, cubit),
+          scrollingFooter: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (state.result case final summary?)
+                if (savedRepository case final repository?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    child: SaveSummaryButton(
+                      key: ValueKey(summary),
+                      summary: summary,
+                      repository: repository,
+                    ),
+                  ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
@@ -134,7 +171,7 @@ class _SummaryView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            Expanded(child: LoadingView(itemCount: 3)),
+            const LoadingView(itemCount: 3, shrinkWrap: true),
           ],
         );
       case SummaryStatus.empty:
@@ -163,7 +200,7 @@ class _SummaryView extends StatelessWidget {
             message: 'Bấm Tóm tắt để tạo bản tóm tắt cho ghi chú này.',
           );
         }
-        return SingleChildScrollView(
+        return Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
             0,

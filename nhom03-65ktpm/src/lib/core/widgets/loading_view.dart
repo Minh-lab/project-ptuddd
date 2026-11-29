@@ -7,14 +7,17 @@ import '../theme/app_spacing.dart';
 /// Không dùng package shimmer để giữ dependency tối thiểu; hiệu ứng chỉ là
 /// các khối màu `surfaceContainerHigh`.
 class LoadingView extends StatelessWidget {
-  const LoadingView({this.itemCount = 4, super.key});
+  const LoadingView({this.itemCount = 4, this.shrinkWrap = false, super.key});
 
   final int itemCount;
+  final bool shrinkWrap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return ListView.separated(
+      shrinkWrap: shrinkWrap,
+      primary: false,
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.lg),
       itemCount: itemCount,

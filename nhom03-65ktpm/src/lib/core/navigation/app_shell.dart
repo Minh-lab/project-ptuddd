@@ -4,19 +4,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../features/notes/presentation/pages/diary_page.dart';
 import '../../features/notes/presentation/pages/notes_page.dart';
-import '../../features/scan/presentation/pages/scan_page.dart';
+import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/stats/presentation/bloc/stats_cubit.dart';
 import '../../features/stats/presentation/pages/stats_page.dart';
 import '../di/app_dependencies.dart';
 import '../theme/app_theme.dart';
 import '../widgets/notes_dock.dart';
-import 'coming_soon_page.dart';
 
 /// Khung điều hướng chính của app: 4 tab cố định theo mockup
 /// `02_notes_google_keep_inspired.png` (thanh tab dưới đáy, icon + nhãn).
 ///
 /// Nhóm đã chốt 4 tab đích: **Ghi chú – Nhật ký – Thống kê – Cài đặt**
-/// Tab Ghi chú, Nhật ký và Thống kê đã có tính năng. Cài đặt dùng màn chờ.
 ///
 /// `IndexedStack` giữ nguyên trạng thái từng tab (từ khoá tìm kiếm, kiểu
 /// lưới/danh sách) khi người dùng chuyển qua lại.
@@ -25,7 +23,9 @@ class AppShell extends StatefulWidget {
     required this.notesDependencies,
     this.accountName,
     this.accountEmail,
-    this.onThemeChanged,
+    this.themeMode = ThemeMode.system,
+    this.onThemeSelected,
+    this.logoutAction,
     this.notesActions = const <Widget>[],
     super.key,
   });
@@ -38,7 +38,9 @@ class AppShell extends StatefulWidget {
   final List<Widget> notesActions;
   final String? accountName;
   final String? accountEmail;
-  final VoidCallback? onThemeChanged;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode>? onThemeSelected;
+  final Widget? logoutAction;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -62,7 +64,6 @@ class _AppShellState extends State<AppShell> {
             : Brightness.dark,
       ),
       child: Scaffold(
-        extendBody: true,
         backgroundColor: theme.scaffoldBackgroundColor,
         body: IndexedStack(
           index: _index,
@@ -70,9 +71,7 @@ class _AppShellState extends State<AppShell> {
             NotesPage(
               dependencies: widget.notesDependencies,
               actions: widget.notesActions,
-              accountName: widget.accountName,
-              accountEmail: widget.accountEmail,
-              onThemeChanged: widget.onThemeChanged,
+              onThemeSelected: widget.onThemeSelected,
             ),
             DiaryPage(dependencies: widget.notesDependencies),
             BlocProvider<StatsCubit>(
@@ -80,27 +79,15 @@ class _AppShellState extends State<AppShell> {
                   StatsCubit(widget.notesDependencies.studyActivity)..load(),
               child: const StatsPage(),
             ),
-            const ComingSoonPage(
-              title: 'Cài đặt',
-              icon: Icons.tune,
-              message: 'Cài đặt tài khoản, giao diện và đồng bộ sẽ có tại đây khi tính năng hoàn thành.',
+            SettingsPage(
+              dependencies: widget.notesDependencies,
+              themeMode: widget.themeMode,
+              onThemeSelected: widget.onThemeSelected,
+              accountName: widget.accountName,
+              accountEmail: widget.accountEmail,
+              logoutAction: widget.logoutAction,
             ),
           ],
-        ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-        floatingActionButton: Theme(
-          data: theme,
-          child: NotesScanButton(
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => ScanPage(
-                  scanRepository: widget.notesDependencies.scanRepository,
-                  ocrRepository: widget.notesDependencies.ocrRepository,
-                  ocrNoteSaver: widget.notesDependencies.ocrNoteSaver,
-                ),
-              ),
-            ),
-          ),
         ),
         bottomNavigationBar: Theme(
           data: theme,

@@ -2320,6 +2320,371 @@ class NoteAttachmentsCompanion extends UpdateCompanion<NoteAttachmentRow> {
   }
 }
 
+class $SavedSummariesTable extends SavedSummaries
+    with TableInfo<$SavedSummariesTable, SavedSummaryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavedSummariesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _noteIdMeta = const VerificationMeta('noteId');
+  @override
+  late final GeneratedColumn<String> noteId = GeneratedColumn<String>(
+    'note_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES notes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _modeMeta = const VerificationMeta('mode');
+  @override
+  late final GeneratedColumn<String> mode = GeneratedColumn<String>(
+    'mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modelMeta = const VerificationMeta('model');
+  @override
+  late final GeneratedColumn<String> model = GeneratedColumn<String>(
+    'model',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    noteId,
+    mode,
+    content,
+    createdAt,
+    model,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'saved_summaries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavedSummaryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('note_id')) {
+      context.handle(
+        _noteIdMeta,
+        noteId.isAcceptableOrUnknown(data['note_id']!, _noteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_noteIdMeta);
+    }
+    if (data.containsKey('mode')) {
+      context.handle(
+        _modeMeta,
+        mode.isAcceptableOrUnknown(data['mode']!, _modeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modeMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('model')) {
+      context.handle(
+        _modelMeta,
+        model.isAcceptableOrUnknown(data['model']!, _modelMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {noteId, mode, content};
+  @override
+  SavedSummaryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavedSummaryRow(
+      noteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note_id'],
+      )!,
+      mode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mode'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      model: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model'],
+      ),
+    );
+  }
+
+  @override
+  $SavedSummariesTable createAlias(String alias) {
+    return $SavedSummariesTable(attachedDatabase, alias);
+  }
+}
+
+class SavedSummaryRow extends DataClass implements Insertable<SavedSummaryRow> {
+  final String noteId;
+  final String mode;
+  final String content;
+  final DateTime createdAt;
+  final String? model;
+  const SavedSummaryRow({
+    required this.noteId,
+    required this.mode,
+    required this.content,
+    required this.createdAt,
+    this.model,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['note_id'] = Variable<String>(noteId);
+    map['mode'] = Variable<String>(mode);
+    map['content'] = Variable<String>(content);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || model != null) {
+      map['model'] = Variable<String>(model);
+    }
+    return map;
+  }
+
+  SavedSummariesCompanion toCompanion(bool nullToAbsent) {
+    return SavedSummariesCompanion(
+      noteId: Value(noteId),
+      mode: Value(mode),
+      content: Value(content),
+      createdAt: Value(createdAt),
+      model: model == null && nullToAbsent
+          ? const Value.absent()
+          : Value(model),
+    );
+  }
+
+  factory SavedSummaryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavedSummaryRow(
+      noteId: serializer.fromJson<String>(json['noteId']),
+      mode: serializer.fromJson<String>(json['mode']),
+      content: serializer.fromJson<String>(json['content']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      model: serializer.fromJson<String?>(json['model']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'noteId': serializer.toJson<String>(noteId),
+      'mode': serializer.toJson<String>(mode),
+      'content': serializer.toJson<String>(content),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'model': serializer.toJson<String?>(model),
+    };
+  }
+
+  SavedSummaryRow copyWith({
+    String? noteId,
+    String? mode,
+    String? content,
+    DateTime? createdAt,
+    Value<String?> model = const Value.absent(),
+  }) => SavedSummaryRow(
+    noteId: noteId ?? this.noteId,
+    mode: mode ?? this.mode,
+    content: content ?? this.content,
+    createdAt: createdAt ?? this.createdAt,
+    model: model.present ? model.value : this.model,
+  );
+  SavedSummaryRow copyWithCompanion(SavedSummariesCompanion data) {
+    return SavedSummaryRow(
+      noteId: data.noteId.present ? data.noteId.value : this.noteId,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      content: data.content.present ? data.content.value : this.content,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      model: data.model.present ? data.model.value : this.model,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedSummaryRow(')
+          ..write('noteId: $noteId, ')
+          ..write('mode: $mode, ')
+          ..write('content: $content, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('model: $model')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(noteId, mode, content, createdAt, model);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavedSummaryRow &&
+          other.noteId == this.noteId &&
+          other.mode == this.mode &&
+          other.content == this.content &&
+          other.createdAt == this.createdAt &&
+          other.model == this.model);
+}
+
+class SavedSummariesCompanion extends UpdateCompanion<SavedSummaryRow> {
+  final Value<String> noteId;
+  final Value<String> mode;
+  final Value<String> content;
+  final Value<DateTime> createdAt;
+  final Value<String?> model;
+  final Value<int> rowid;
+  const SavedSummariesCompanion({
+    this.noteId = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.content = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.model = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SavedSummariesCompanion.insert({
+    required String noteId,
+    required String mode,
+    required String content,
+    required DateTime createdAt,
+    this.model = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : noteId = Value(noteId),
+       mode = Value(mode),
+       content = Value(content),
+       createdAt = Value(createdAt);
+  static Insertable<SavedSummaryRow> custom({
+    Expression<String>? noteId,
+    Expression<String>? mode,
+    Expression<String>? content,
+    Expression<DateTime>? createdAt,
+    Expression<String>? model,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (noteId != null) 'note_id': noteId,
+      if (mode != null) 'mode': mode,
+      if (content != null) 'content': content,
+      if (createdAt != null) 'created_at': createdAt,
+      if (model != null) 'model': model,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SavedSummariesCompanion copyWith({
+    Value<String>? noteId,
+    Value<String>? mode,
+    Value<String>? content,
+    Value<DateTime>? createdAt,
+    Value<String?>? model,
+    Value<int>? rowid,
+  }) {
+    return SavedSummariesCompanion(
+      noteId: noteId ?? this.noteId,
+      mode: mode ?? this.mode,
+      content: content ?? this.content,
+      createdAt: createdAt ?? this.createdAt,
+      model: model ?? this.model,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (noteId.present) {
+      map['note_id'] = Variable<String>(noteId.value);
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(mode.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(model.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedSummariesCompanion(')
+          ..write('noteId: $noteId, ')
+          ..write('mode: $mode, ')
+          ..write('content: $content, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('model: $model, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2330,6 +2695,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $NoteAttachmentsTable noteAttachments = $NoteAttachmentsTable(
     this,
   );
+  late final $SavedSummariesTable savedSummaries = $SavedSummariesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2340,7 +2706,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     reminders,
     subjects,
     noteAttachments,
+    savedSummaries,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'notes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('saved_summaries', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$NotesTableCreateCompanionBuilder = NotesCompanion Function({
@@ -2367,6 +2744,29 @@ typedef $$NotesTableUpdateCompanionBuilder = NotesCompanion Function({
   Value<DateTime?> deletedAt,
   Value<int> rowid,
 });
+
+final class $$NotesTableReferences
+    extends BaseReferences<_$AppDatabase, $NotesTable, NoteRow> {
+  $$NotesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$SavedSummariesTable, List<SavedSummaryRow>>
+  _savedSummariesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.savedSummaries,
+    aliasName: 'notes__id__saved_summaries__note_id',
+  );
+
+  $$SavedSummariesTableProcessedTableManager get savedSummariesRefs {
+    final manager = $$SavedSummariesTableTableManager(
+      $_db,
+      $_db.savedSummaries,
+    ).filter((f) => f.noteId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_savedSummariesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
 
 class $$NotesTableFilterComposer extends Composer<_$AppDatabase, $NotesTable> {
   $$NotesTableFilterComposer({
@@ -2420,6 +2820,31 @@ class $$NotesTableFilterComposer extends Composer<_$AppDatabase, $NotesTable> {
     column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> savedSummariesRefs(
+    Expression<bool> Function($$SavedSummariesTableFilterComposer f) f,
+  ) {
+    final $$SavedSummariesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savedSummaries,
+      getReferencedColumn: (t) => t.noteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavedSummariesTableFilterComposer(
+            $db: $db,
+            $table: $db.savedSummaries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$NotesTableOrderingComposer
@@ -2512,6 +2937,31 @@ class $$NotesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  Expression<T> savedSummariesRefs<T extends Object>(
+    Expression<T> Function($$SavedSummariesTableAnnotationComposer a) f,
+  ) {
+    final $$SavedSummariesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savedSummaries,
+      getReferencedColumn: (t) => t.noteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavedSummariesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savedSummaries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$NotesTableTableManager
@@ -2525,9 +2975,9 @@ class $$NotesTableTableManager
           $$NotesTableAnnotationComposer,
           $$NotesTableCreateCompanionBuilder,
           $$NotesTableUpdateCompanionBuilder,
-          (NoteRow, BaseReferences<_$AppDatabase, $NotesTable, NoteRow>),
+          (NoteRow, $$NotesTableReferences),
           NoteRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool savedSummariesRefs})
         > {
   $$NotesTableTableManager(_$AppDatabase db, $NotesTable table)
     : super(
@@ -2592,15 +3042,42 @@ class $$NotesTableTableManager
               .map(
                 (e) => (
                   e.readTable<$NotesTable, NoteRow>(table),
-                  BaseReferences<_$AppDatabase, $NotesTable, NoteRow>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $$NotesTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({savedSummariesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (savedSummariesRefs) db.savedSummaries,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (savedSummariesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      NoteRow,
+                      $NotesTable,
+                      SavedSummaryRow,
+                      $SavedSummariesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$NotesTableReferences
+                          ._savedSummariesRefsTable(db),
+                      managerFromTypedResult: (p0) => $$NotesTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).savedSummariesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'note_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -2615,9 +3092,9 @@ typedef $$NotesTableProcessedTableManager =
       $$NotesTableAnnotationComposer,
       $$NotesTableCreateCompanionBuilder,
       $$NotesTableUpdateCompanionBuilder,
-      (NoteRow, BaseReferences<_$AppDatabase, $NotesTable, NoteRow>),
+      (NoteRow, $$NotesTableReferences),
       NoteRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool savedSummariesRefs})
     >;
 typedef $$QuizScoresTableCreateCompanionBuilder = QuizScoresCompanion Function({
   required String id,
@@ -3578,6 +4055,328 @@ typedef $$NoteAttachmentsTableProcessedTableManager =
       NoteAttachmentRow,
       PrefetchHooks Function()
     >;
+typedef $$SavedSummariesTableCreateCompanionBuilder =
+    SavedSummariesCompanion Function({
+      required String noteId,
+      required String mode,
+      required String content,
+      required DateTime createdAt,
+      Value<String?> model,
+      Value<int> rowid,
+    });
+typedef $$SavedSummariesTableUpdateCompanionBuilder =
+    SavedSummariesCompanion Function({
+      Value<String> noteId,
+      Value<String> mode,
+      Value<String> content,
+      Value<DateTime> createdAt,
+      Value<String?> model,
+      Value<int> rowid,
+    });
+
+final class $$SavedSummariesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $SavedSummariesTable, SavedSummaryRow> {
+  $$SavedSummariesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $NotesTable _noteIdTable(_$AppDatabase db) =>
+      db.notes.createAlias('saved_summaries__note_id__notes__id');
+
+  $$NotesTableProcessedTableManager get noteId {
+    final $_column = $_itemColumn<String>('note_id')!;
+
+    final manager = $$NotesTableTableManager(
+      $_db,
+      $_db.notes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_noteIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SavedSummariesTableFilterComposer
+    extends Composer<_$AppDatabase, $SavedSummariesTable> {
+  $$SavedSummariesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$NotesTableFilterComposer get noteId {
+    final $$NotesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.noteId,
+      referencedTable: $db.notes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NotesTableFilterComposer(
+            $db: $db,
+            $table: $db.notes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavedSummariesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SavedSummariesTable> {
+  $$SavedSummariesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$NotesTableOrderingComposer get noteId {
+    final $$NotesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.noteId,
+      referencedTable: $db.notes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NotesTableOrderingComposer(
+            $db: $db,
+            $table: $db.notes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavedSummariesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SavedSummariesTable> {
+  $$SavedSummariesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  $$NotesTableAnnotationComposer get noteId {
+    final $$NotesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.noteId,
+      referencedTable: $db.notes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NotesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.notes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavedSummariesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SavedSummariesTable,
+          SavedSummaryRow,
+          $$SavedSummariesTableFilterComposer,
+          $$SavedSummariesTableOrderingComposer,
+          $$SavedSummariesTableAnnotationComposer,
+          $$SavedSummariesTableCreateCompanionBuilder,
+          $$SavedSummariesTableUpdateCompanionBuilder,
+          (SavedSummaryRow, $$SavedSummariesTableReferences),
+          SavedSummaryRow,
+          PrefetchHooks Function({bool noteId})
+        > {
+  $$SavedSummariesTableTableManager(
+    _$AppDatabase db,
+    $SavedSummariesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavedSummariesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavedSummariesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SavedSummariesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> noteId = const Value.absent(),
+                Value<String> mode = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> model = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavedSummariesCompanion(
+                noteId: noteId,
+                mode: mode,
+                content: content,
+                createdAt: createdAt,
+                model: model,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String noteId,
+                required String mode,
+                required String content,
+                required DateTime createdAt,
+                Value<String?> model = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavedSummariesCompanion.insert(
+                noteId: noteId,
+                mode: mode,
+                content: content,
+                createdAt: createdAt,
+                model: model,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SavedSummariesTable, SavedSummaryRow>(table),
+                  $$SavedSummariesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({noteId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (noteId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.noteId,
+                        referencedTable: $$SavedSummariesTableReferences
+                            ._noteIdTable(db),
+                        referencedColumn: $$SavedSummariesTableReferences
+                            ._noteIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SavedSummariesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SavedSummariesTable,
+      SavedSummaryRow,
+      $$SavedSummariesTableFilterComposer,
+      $$SavedSummariesTableOrderingComposer,
+      $$SavedSummariesTableAnnotationComposer,
+      $$SavedSummariesTableCreateCompanionBuilder,
+      $$SavedSummariesTableUpdateCompanionBuilder,
+      (SavedSummaryRow, $$SavedSummariesTableReferences),
+      SavedSummaryRow,
+      PrefetchHooks Function({bool noteId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3592,4 +4391,6 @@ class $AppDatabaseManager {
       $$SubjectsTableTableManager(_db, _db.subjects);
   $$NoteAttachmentsTableTableManager get noteAttachments =>
       $$NoteAttachmentsTableTableManager(_db, _db.noteAttachments);
+  $$SavedSummariesTableTableManager get savedSummaries =>
+      $$SavedSummariesTableTableManager(_db, _db.savedSummaries);
 }

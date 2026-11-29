@@ -36,9 +36,12 @@ import '../../features/subjects/domain/repositories/note_classification_reposito
 import '../../features/subjects/domain/repositories/subject_repository.dart';
 import '../../features/summary/data/datasources/remote/ai_summary_remote_data_source.dart';
 import '../../features/summary/data/repositories/summary_repository_impl.dart';
+import '../../features/summary/data/repositories/saved_summary_repository_impl.dart';
+import '../../features/summary/domain/repositories/saved_summary_repository.dart';
 import '../../features/summary/domain/repositories/summary_repository.dart';
 import '../database/app_database.dart';
 import '../database/notes_dao.dart';
+import '../database/note_attachments_dao.dart';
 import '../database/quiz_scores_dao.dart';
 import '../database/reminders_dao.dart';
 import '../database/subjects_dao.dart';
@@ -67,8 +70,10 @@ class AppDependencies {
     required this.scanRepository,
     required this.ocrRepository,
     required this.ocrNoteSaver,
+    required this.readNoteImages,
     required this.aiClient,
     required this.summaryRepository,
+    required this.savedSummariesForAccount,
     required this.syncMonitor,
     required this.syncedNotes,
     required this.accountDatabases,
@@ -200,11 +205,21 @@ class AppDependencies {
       backupFileGateway: FilePickerBackupFileGateway(),
       scanRepository: scanRepository ?? ScanRepositoryImpl(),
       ocrRepository: ocrRepository ?? OcrRepositoryImpl(),
+      readNoteImages: (noteId) async {
+        final rows = await NoteAttachmentsDao(currentDatabase())
+            .getByNoteId(noteId);
+        return [
+          for (final row in rows)
+            (originalPath: row.storagePath, croppedPath: row.croppedPath),
+        ];
+      },
       ocrNoteSaver: OcrNoteSaverImpl(
         currentDatabase: currentDatabase,
         syncedNotes: syncedNotes,
       ),
       aiClient: resolvedAiClient,
+      savedSummariesForAccount: () =>
+          SavedSummaryRepositoryImpl(currentDatabase()),
       summaryRepository: SummaryRepositoryImpl(
         AiSummaryRemoteDataSourceImpl(resolvedAiClient),
       ),
@@ -241,6 +256,10 @@ class AppDependencies {
   final ScanRepository scanRepository;
   final OcrRepository ocrRepository;
   final OcrNoteSaver ocrNoteSaver;
+  final Future<List<({String originalPath, String? croppedPath})>> Function(
+    String noteId,
+  )
+  readNoteImages;
   final QuizScoresDao Function() _quizScoresDao;
   QuizScoresDao get quizScoresDao => _quizScoresDao();
 
@@ -248,6 +267,7 @@ class AppDependencies {
       quizScoresDao.watchCompletedNoteIds();
   final AiClient aiClient;
   final SummaryRepository summaryRepository;
+  final SavedSummaryRepository Function() savedSummariesForAccount;
 
   /// Trạng thái đồng bộ đa thiết bị (#21) — `presentation` chỉ nghe, không tự đoán.
   final SyncMonitor syncMonitor;

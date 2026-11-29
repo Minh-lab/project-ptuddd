@@ -115,3 +115,17 @@ class NoteAttachments extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+/// Các bản tóm tắt được người dùng giữ lại để xem và sao chép ngoại tuyến.
+@DataClassName('SavedSummaryRow')
+class SavedSummaries extends Table {
+  TextColumn get noteId =>
+      text().references(Notes, #id, onDelete: KeyAction.cascade)();
+  TextColumn get mode => text()();
+  TextColumn get content => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get model => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {noteId, mode, content};
+}
