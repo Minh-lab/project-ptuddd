@@ -164,4 +164,49 @@ void main() {
     expect(find.text('Chụp lại ảnh'), findsOneWidget);
     expect(find.text('Nhập thủ công'), findsOneWidget);
   });
+
+  testWidgets('Sửa và lưu OCR trên màn hẹp khi bàn phím mở, chữ 2×', (
+    WidgetTester tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+    final ocrRepo = _StubOcrRepository()
+      ..result = const OcrResult(text: 'Định lý Lagrange', durationMs: 1200);
+    final saver = _FakeNoteSaver();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: OcrResultPage(
+          image: sampleImage,
+          ocrRepository: ocrRepo,
+          noteSaver: saver,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final content = find.widgetWithText(TextFormField, 'Định lý Lagrange');
+    await tester.ensureVisible(content);
+    await tester.pumpAndSettle();
+    await tester.enterText(content, 'Đã sửa trên màn hẹp');
+    await tester.pumpAndSettle();
+
+    final save = find.text('Lưu thành ghi chú');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    expect(save.hitTestable(), findsOneWidget);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(saver.lastSavedContent, 'Đã sửa trên màn hẹp');
+  });
 }
