@@ -2,12 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../features/auth/data/datasources/remote/firebase_auth_data_source.dart';
-import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/domain/entities/app_user.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/notes/data/datasources/remote/notes_remote_data_source.dart';
@@ -32,7 +28,6 @@ import '../database/app_database.dart';
 import '../database/notes_dao.dart';
 import '../database/quiz_scores_dao.dart';
 import '../database/reminders_dao.dart';
-import '../error/failure.dart';
 import '../services/ai_client.dart';
 import '../sync/sync_status.dart';
 import 'study_activity_adapter.dart';
@@ -67,27 +62,28 @@ class AppDependencies {
     required this.noteClassificationRepository,
   });
 
-  /// [supabaseClient] chỉ khác `null` khi app được chạy kèm
-  /// `--dart-define=SUPABASE_URL=… --dart-define=SUPABASE_ANON_KEY=…`.
-  /// Không có client thì ghi chú chỉ lưu trên máy ([NoteRepositoryImpl]) — app
-  /// vẫn chạy bình thường và chỉ báo đồng bộ ở trạng thái `disabled`.
+  /// Pass [supabaseClient] to enable cloud sync for the signed-in account.
   factory AppDependencies.create({
     QueryExecutor? executor,
     String databaseName = 'smart_note',
-    AuthRepository? authRepository,
+    required AuthRepository authRepository,
+    bool isolateLocalData = false,
     AiClient? aiClient,
     String? defaultAiEndpoint,
+    String? aiPublishableKey,
+    Future<String?> Function()? sessionTokenProvider,
     SupabaseClient? supabaseClient,
     NotesRemoteDataSource? notesRemote,
     ReminderNotificationsDataSource? reminderNotifications,
   }) {
     final database = AppDatabase(executor, databaseName);
     final notesDao = NotesDao(database);
-    final resolvedAuth = authRepository ?? _firebaseAuthRepository();
+
     final resolvedAiClient =
         aiClient ??
         AiClient.fromEnvironment(
-          idTokenProvider: _firebaseIdToken,
+          sessionTokenProvider: sessionTokenProvider,
+          publishableKey: aiPublishableKey,
           defaultEndpoint: defaultAiEndpoint,
         );
 
@@ -106,54 +102,52 @@ class AppDependencies {
             final suffix = base64Url
                 .encode(utf8.encode(uid))
                 .replaceAll('=', '');
-            return AppDatabase(null, 'smart_note_$suffix');
+            return AppDatabase(null, '${databaseName}_$suffix');
           });
+    AppDatabase currentDatabase() => remote != null || isolateLocalData
+        ? databaseFor(authRepository.currentUser?.id)
+        : database;
     final subjectRepository = SubjectRepositoryImpl(
-      dao: () => SubjectsDao(
-        remote == null ? database : databaseFor(resolvedAuth.currentUser?.id),
-      ),
+      dao: () => SubjectsDao(currentDatabase()),
       remote: supabaseClient == null
           ? null
           : SupabaseSubjectsRemoteDataSource(supabaseClient),
-      currentUserId: () => resolvedAuth.currentUser?.id,
+      currentUserId: () => authRepository.currentUser?.id,
     );
     final SyncedNoteRepository? syncedNotes = remote == null
         ? null
         : SyncedNoteRepository(
             daoForUser: (uid) => NotesDao(databaseFor(uid)),
             remote: remote,
-            currentUserId: () => resolvedAuth.currentUser?.id,
+            currentUserId: () => authRepository.currentUser?.id,
             monitor: syncMonitor,
             prepareSubjects: supabaseClient == null
                 ? null
                 : (userId) async {
-                    if (resolvedAuth.currentUser?.id == userId) {
+                    if (authRepository.currentUser?.id == userId) {
                       await subjectRepository.syncWithServer();
                     }
                   },
           );
 
     final NoteRepository noteRepository =
-        syncedNotes ?? NoteRepositoryImpl(notesDao);
+        syncedNotes ??
+        NoteRepositoryImpl.withDao(() => NotesDao(currentDatabase()));
     final notifications = reminderNotifications ?? LocalReminderNotifications();
     final reminderNotes = ReminderNoteAdapter(noteRepository);
     // Nhắc nhở (#10) dùng cùng database với ghi chú của tài khoản hiện tại.
     final reminderRepository = ReminderRepositoryImpl(
-      dao: () => RemindersDao(
-        remote == null ? database : databaseFor(resolvedAuth.currentUser?.id),
-      ),
+      dao: () => RemindersDao(currentDatabase()),
       notifications: notifications,
       notes: reminderNotes,
     );
 
     return AppDependencies._(
-      () => QuizScoresDao(
-        remote == null ? database : databaseFor(resolvedAuth.currentUser?.id),
-      ),
+      () => QuizScoresDao(currentDatabase()),
       database: database,
       notesDao: notesDao,
       noteRepository: noteRepository,
-      authRepository: resolvedAuth,
+      authRepository: authRepository,
       aiClient: resolvedAiClient,
       summaryRepository: SummaryRepositoryImpl(
         AiSummaryRemoteDataSourceImpl(resolvedAiClient),
@@ -163,7 +157,7 @@ class AppDependencies {
       accountDatabases: accountDatabases,
       syncSession: syncedNotes == null
           ? null
-          : resolvedAuth.authStateChanges().listen((_) {
+          : authRepository.authStateChanges().listen((_) {
               unawaited(syncedNotes.start());
             }),
       studyActivity: StudyActivityAdapter(noteRepository),
@@ -172,43 +166,13 @@ class AppDependencies {
       reminderNotifications: notifications,
       // Mở app hoặc đổi tài khoản thì lên lịch lại thông báo của tài khoản đó.
       reminderSession: notifications.isSupported
-          ? resolvedAuth.authStateChanges().listen((_) {
+          ? authRepository.authStateChanges().listen((_) {
               unawaited(reminderRepository.rescheduleAll());
             })
           : null,
       subjectRepository: subjectRepository,
       noteClassificationRepository: NoteClassificationAdapter(noteRepository),
     );
-  }
-
-  /// Firebase phải được khởi tạo trước ([FirebaseBootstrap.initialize]) thì mới
-  /// lấy được `FirebaseAuth.instance`.
-  static AuthRepository _firebaseAuthRepository() {
-    return AuthRepositoryImpl(FirebaseAuthDataSource(FirebaseAuth.instance));
-  }
-
-  /// Gửi kèm token Firebase để máy chủ tóm tắt xác thực người dùng (#12).
-  ///
-  /// Bản preview (`main_preview.dart`) không khởi tạo Firebase nên trả `null`.
-  static Future<String?> _firebaseIdToken() async {
-    if (Firebase.apps.isEmpty) {
-      return null;
-    }
-    final user = FirebaseAuth.instance.currentUser;
-    try {
-      return await user?.getIdToken();
-    } on FirebaseAuthException catch (error) {
-      if (error.code == 'network-request-failed') {
-        throw const AiFailure(
-          'Không lấy được phiên đăng nhập. Kiểm tra mạng rồi thử lại.',
-          kind: AiFailureKind.network,
-        );
-      }
-      throw const AiFailure(
-        'Phiên đăng nhập đã hết hạn. Đăng nhập lại rồi thử lại.',
-        kind: AiFailureKind.unauthorized,
-      );
-    }
   }
 
   final AppDatabase database;

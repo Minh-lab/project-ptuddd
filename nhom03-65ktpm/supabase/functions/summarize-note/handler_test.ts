@@ -3,14 +3,14 @@ import { createHandler, RequestError } from "./handler.ts";
 
 const dependencies = {
   verifyUser: (token: string) =>
-    Promise.resolve(token === "firebase" ? "uid" : null),
+    Promise.resolve(token === "valid-session" ? "uid" : null),
   consumeQuota: () => Promise.resolve(true),
   generate: (instruction: string) => Promise.resolve(instruction),
   model: "test-model",
 };
 const request = (
   mode = "short",
-  token = "firebase",
+  token = "valid-session",
   text = "Định luật Faraday.",
 ) =>
   new Request("https://example.test", {
@@ -43,11 +43,12 @@ Deno.test("rejects unauthorized, invalid mode and oversized content before calli
   assert.equal((await handle(request("short", "bad-token"))).status, 401);
   assert.equal((await handle(request("__proto__"))).status, 400);
   assert.equal(
-    (await handle(request("long", "firebase", "x".repeat(30_001)))).status,
+    (await handle(request("long", "valid-session", "x".repeat(30_001)))).status,
     413,
   );
   assert.equal(
-    (await handle(request("long", "firebase", "x".repeat(200_001)))).status,
+    (await handle(request("long", "valid-session", "x".repeat(200_001))))
+      .status,
     413,
   );
 });

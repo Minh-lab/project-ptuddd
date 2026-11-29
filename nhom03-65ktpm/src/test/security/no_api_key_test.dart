@@ -23,15 +23,16 @@ void main() {
     );
   });
 
-  test('không nhúng service_role key của Supabase', () {
+  test('không nhúng khóa quản trị Supabase', () {
     final violations = _scan(<RegExp>[
       RegExp(r'service_role', caseSensitive: false),
+      RegExp(r'sb_secret_[0-9A-Za-z_-]{12,}'),
     ]);
 
     expect(
       violations,
       isEmpty,
-      reason: 'App chỉ dùng anon key; service_role chỉ dành cho server.',
+      reason: 'App dùng publishable key. Khóa quản trị dành cho máy chủ.',
     );
   });
 }

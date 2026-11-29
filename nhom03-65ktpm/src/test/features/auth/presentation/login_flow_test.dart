@@ -154,6 +154,27 @@ void main() {
     await disposeApp(tester);
   });
 
+  testWidgets('Đăng ký chờ xác nhận email thì trở về đăng nhập', (
+    tester,
+  ) async {
+    await dependencies.dispose();
+    await authRepository.dispose();
+    authRepository = FakeAuthRepository(requireEmailConfirmation: true);
+    dependencies = AppDependencies.create(
+      executor: NativeDatabase.memory(),
+      authRepository: authRepository,
+    );
+    await pumpApp(tester);
+    await openRegisterPage(tester);
+    await fillRegisterForm(tester);
+    await tapCreateAccountButton(tester);
+
+    expect(find.textContaining('Hãy mở email để xác nhận'), findsOneWidget);
+    expect(find.text('Đăng nhập để đồng bộ ghi chú của bạn'), findsOneWidget);
+    expect(find.text('Chưa có ghi chú nào'), findsNothing);
+    await disposeApp(tester);
+  });
+
   testWidgets('Nhập lại mật khẩu sai thì báo lỗi và không đăng ký', (
     WidgetTester tester,
   ) async {

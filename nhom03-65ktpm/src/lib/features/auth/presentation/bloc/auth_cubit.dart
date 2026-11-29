@@ -9,7 +9,7 @@ import 'auth_state.dart';
 
 /// Giữ trạng thái phiên đăng nhập cho toàn app.
 ///
-/// Widget chỉ đọc [AuthState]; mọi thao tác với Firebase đi qua repository.
+/// Widget chỉ đọc [AuthState]; mọi thao tác với Supabase đi qua repository.
 class AuthCubit extends Cubit<AuthState> {
   AuthCubit(this._repository) : super(const AuthState());
 
@@ -18,7 +18,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   /// Bắt đầu lắng nghe phiên đăng nhập; gọi một lần sau khi app khởi động.
   ///
-  /// Firebase phát ngay phiên đã lưu trên máy (nếu có), nên người dùng đã đăng
+  /// Supabase phát ngay phiên đã lưu trên máy (nếu có), nên người dùng đã đăng
   /// nhập sẽ vào thẳng màn hình chính.
   void start() {
     _subscription ??= _repository.authStateChanges().listen(
@@ -50,7 +50,7 @@ class AuthCubit extends Cubit<AuthState> {
     );
   }
 
-  /// Đăng nhập; trả `true` khi Firebase chấp nhận thông tin.
+  /// Đăng nhập; trả `true` khi Supabase chấp nhận thông tin.
   Future<bool> signIn({required String email, required String password}) {
     return _submit(() => _repository.signIn(email: email, password: password));
   }
@@ -93,14 +93,17 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  Future<bool> _submit(Future<AppUser> Function() action) async {
+  Future<bool> _submit(Future<AppUser?> Function() action) async {
     emit(state.copyWith(isSubmitting: true, clearError: true));
     try {
       final user = await action();
       emit(
         state.copyWith(
-          status: AuthStatus.authenticated,
+          status: user == null
+              ? AuthStatus.unauthenticated
+              : AuthStatus.authenticated,
           user: user,
+          clearUser: user == null,
           isSubmitting: false,
           clearError: true,
         ),

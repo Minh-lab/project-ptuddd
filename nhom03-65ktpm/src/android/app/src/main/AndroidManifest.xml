@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- #10: nhắc nhở học tập. Hiện thông báo (Android 13+), báo đúng giờ và
          lên lịch lại sau khi khởi động máy. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>

@@ -17,58 +17,36 @@
 
 ## Chạy ứng dụng
 
+Từ thư mục gốc repo:
+
 ```bash
 cd nhom03-65ktpm/src
-fvm install
-fvm flutter pub get
-fvm flutter run --dart-define-from-file=config/shared_client.json
+flutter pub get
+flutter run
 ```
 
-Trước khi chạy trên Android, iOS hoặc Web, nhận file `shared_client.json` qua kênh
-riêng của nhóm và đặt ở `src/config/shared_client.json`. Git bỏ qua file thật.
-Repo có `config/shared_client.example.json` để đối chiếu các trường. Sau đó chọn
-thiết bị và đăng nhập bằng tài khoản thử. Khóa Gemini nằm ở Edge Function.
+Dự án đã có URL và publishable key công khai của Supabase. Đăng ký bằng
+email/mật khẩu, mở email xác nhận nếu được yêu cầu, rồi quay lại màn đăng nhập.
+Tài khoản Firebase cũ cần đăng ký tài khoản Supabase mới. Bản này dùng vùng
+SQLite riêng theo Supabase ID và bắt đầu với dữ liệu trống.
 
-Khi chọn Chrome, dùng phiên bản file riêng có các trường `TEAM_FIREBASE_WEB_…`.
-`google-services.json` chỉ dành cho Android.
+Nếu project dùng dịch vụ email mặc định của Supabase, thư xác nhận chỉ gửi được
+đến địa chỉ thuộc nhóm Supabase. Quản trị viên có thể cấu hình SMTP riêng hoặc
+cấp trước tài khoản thử có email đã được xác minh.
 
-```bash
-fvm flutter run -d chrome --dart-define-from-file=config/shared_client.json
-```
+Chạy Web bằng `flutter run -d chrome`. SQLite trên Web dùng `web/sqlite3.wasm`
+và `web/drift_worker.js` từ [bản phát hành Drift](https://github.com/simolus3/drift/releases)
+cùng phiên bản khóa trong `pubspec.lock`.
 
-SQLite trên Web dùng `web/sqlite3.wasm` và `web/drift_worker.js` cùng phiên bản
-Drift khóa trong `pubspec.lock`. Khi nâng Drift, cập nhật hai tệp từ cùng bản
-phát hành trên [GitHub của Drift](https://github.com/simolus3/drift/releases).
-
-Chạy giao diện mẫu khi chưa nhận file cấu hình:
-
-```bash
-fvm flutter run -t lib/main_preview.dart
-```
-
-Kiểm thử:
-
-```bash
-fvm flutter test
-```
-
-Kiểm tra mã nguồn:
-
-```bash
-fvm flutter analyze
-```
+Chạy giao diện mẫu với dữ liệu cục bộ bằng `flutter run -t lib/main_preview.dart`.
+Kiểm thử bằng `flutter test` và kiểm tra mã nguồn bằng `flutter analyze`.
 
 ## Cấu hình tính năng cloud
 
-- Ghi chú lưu cục bộ khi chạy mặc định. Để thử đồng bộ bằng cấu hình Supabase
-  chung, thêm `--dart-define=SMARTNOTE_ENABLE_SYNC=true` vào lệnh chạy có file.
-  Môi trường đồng bộ cần SQL phiên bản ghi chú và tài khoản Firebase có
-  claim `role=authenticated` theo hướng dẫn bên dưới.
-- Cấu hình Firebase riêng vẫn có thể dùng qua file native hoặc bộ
-  `--dart-define=FIREBASE_…`. Có thể ghi đè Edge Function bằng
-  `AI_SUMMARY_ENDPOINT` và Supabase bằng cặp `SUPABASE_URL`, `SUPABASE_ANON_KEY`.
-
-- [Tóm tắt AI](../docs/tom_tat_ai.md) mô tả cách triển khai Edge Function và cấu hình endpoint.
-- [Đồng bộ ghi chú](../docs/dong_bo_du_lieu.md) mô tả SQL, cấu hình Supabase và cách thử hai thiết bị.
-- Để kiểm tra giao diện tóm tắt trên Android bằng dữ liệu cục bộ, dùng
-  `fvm flutter run --dart-define=AI_SUMMARY_ENDPOINT=mock`.
+- Ghi chú lưu theo tài khoản trên máy mặc định. Bật đồng bộ bằng
+  `flutter run --dart-define=SMARTNOTE_ENABLE_SYNC=true`. Đồng bộ cần schema
+  và chính sách RLS theo [hướng dẫn](../docs/dong_bo_du_lieu.md).
+- Để dùng dự án Supabase riêng, truyền cả `--dart-define=SUPABASE_URL=…` và
+  `--dart-define=SUPABASE_PUBLISHABLE_KEY=…`.
+- Tóm tắt và trắc nghiệm gọi Edge Function `summarize-note-supabase`.
+  Khóa Gemini nằm trong secret của Edge Function. Xem [hướng dẫn triển khai](../docs/tom_tat_ai.md).
