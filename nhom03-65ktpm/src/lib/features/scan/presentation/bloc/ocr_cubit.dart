@@ -96,7 +96,7 @@ class OcrCubit extends Cubit<OcrState> {
     try {
       final noteId = await saver.saveAsNote(
         title: title.trim(),
-        content: state.editedText.trim(),
+        content: state.editedText,
         originalImagePath: image.originalPath,
         croppedImagePath: image.croppedPath,
         ocrRawText: state.result?.text,

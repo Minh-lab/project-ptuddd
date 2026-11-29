@@ -81,15 +81,7 @@ class _CropPageState extends State<CropPage> {
   }
 
   Rect _calculateDefaultCropRect(Size size) {
-    // Khung cắt mặc định chiếm 85% trung tâm ảnh
-    final marginX = size.width * 0.075;
-    final marginY = size.height * 0.075;
-    return Rect.fromLTWH(
-      marginX,
-      marginY,
-      size.width - (marginX * 2),
-      size.height - (marginY * 2),
-    );
+    return Offset.zero & size;
   }
 
   Future<void> _confirmCrop() async {

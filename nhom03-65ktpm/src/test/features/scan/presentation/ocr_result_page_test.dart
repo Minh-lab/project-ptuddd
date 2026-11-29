@@ -139,12 +139,15 @@ void main() {
 
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Định lý Lagrange'),
-      'Định lý Lagrange đã sửa',
+      '  Định lý Lagrange\n\n    Dòng có thụt đầu dòng.\n',
     );
     await tester.tap(find.text('Lưu thành ghi chú'));
     await tester.pumpAndSettle();
 
-    expect(saver.lastSavedContent, equals('Định lý Lagrange đã sửa'));
+    expect(
+      saver.lastSavedContent,
+      equals('  Định lý Lagrange\n\n    Dòng có thụt đầu dòng.\n'),
+    );
     expect(saver.lastOriginalPath, equals('/scans/original.jpg'));
   });
 
