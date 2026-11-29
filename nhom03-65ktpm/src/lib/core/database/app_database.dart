@@ -8,7 +8,7 @@ part 'app_database.g.dart';
 /// Cơ sở dữ liệu cục bộ (SQLite qua Drift) — cache offline của ứng dụng.
 ///
 /// Nguồn dữ liệu chính là Supabase; Drift giữ bản sao để dùng khi mất mạng.
-@DriftDatabase(tables: [Notes, QuizScores, Reminders, Subjects])
+@DriftDatabase(tables: [Notes, QuizScores, Reminders, Subjects, NoteAttachments])
 class AppDatabase extends _$AppDatabase {
   /// [executor] chỉ dùng cho test (ví dụ `NativeDatabase.memory()`).
   AppDatabase([QueryExecutor? executor, String databaseName = 'smart_note'])
@@ -24,7 +24,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -35,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.createTable(quizScores);
       }
-      if (from < 4) {
+      if (from < 5) {
         final rows = await customSelect(
           "SELECT name FROM sqlite_master WHERE type = 'table'",
         ).get();
@@ -45,6 +45,9 @@ class AppDatabase extends _$AppDatabase {
         }
         if (!existing.contains(subjects.actualTableName)) {
           await m.createTable(subjects);
+        }
+        if (!existing.contains(noteAttachments.actualTableName)) {
+          await m.createTable(noteAttachments);
         }
       }
     },

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../features/notes/presentation/pages/diary_page.dart';
 import '../../features/notes/presentation/pages/notes_page.dart';
+import '../../features/scan/presentation/pages/scan_page.dart';
 import '../../features/stats/presentation/bloc/stats_cubit.dart';
 import '../../features/stats/presentation/pages/stats_page.dart';
 import '../di/app_dependencies.dart';
@@ -90,12 +91,12 @@ class _AppShellState extends State<AppShell> {
         floatingActionButton: Theme(
           data: theme,
           child: NotesScanButton(
-            onPressed: () => Navigator.of(context).push(
+            onPressed: () => Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
-                builder: (_) => const ComingSoonPage(
-                  title: 'Quét vở',
-                  icon: Icons.document_scanner_outlined,
-                  message: 'Tính năng quét vở sẽ có khi nhánh quét ảnh và OCR được tích hợp.',
+                builder: (_) => ScanPage(
+                  scanRepository: widget.notesDependencies.scanRepository,
+                  ocrRepository: widget.notesDependencies.ocrRepository,
+                  ocrNoteSaver: widget.notesDependencies.ocrNoteSaver,
                 ),
               ),
             ),

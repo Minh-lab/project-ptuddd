@@ -119,10 +119,24 @@ class SyncedNoteRepository implements NoteRepository {
   }
 
   @override
-  Future<void> createNote(Note note) async {
+  Future<void> createNote(Note note) => createNoteWithLocalChanges(note);
+
+  /// Ghi dữ liệu cục bộ đi kèm vào cùng cache trước khi đồng bộ ghi chú.
+  Future<void> createNoteWithLocalChanges(
+    Note note, {
+    Future<void> Function(AppDatabase)? writeLocalChanges,
+  }) async {
     final userId = currentUserId();
+    final dao = daoForUser(userId);
     final local = note.copyWith(updatedAt: storageTimestamp(note.updatedAt));
-    await daoForUser(userId).insertNote(local.toCompanion());
+    if (writeLocalChanges == null) {
+      await dao.insertNote(local.toCompanion());
+    } else {
+      await dao.transaction(() async {
+        await dao.insertNote(local.toCompanion());
+        await writeLocalChanges(dao.attachedDatabase);
+      });
+    }
     await _push(userId, local);
   }
 

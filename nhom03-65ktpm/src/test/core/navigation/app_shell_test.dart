@@ -71,7 +71,7 @@ void main() {
 
     await tester.tap(scanButton);
     await tester.pumpAndSettle();
-    expect(find.text('Quét vở'), findsOneWidget);
+    expect(find.text('Quét vở học tập'), findsOneWidget);
 
     await disposeShell(tester);
   });

@@ -40,6 +40,8 @@ dependencies:
   path_provider: ^2.1.6
   path: ^1.9.1
   drift_flutter: ^0.3.1
+  image_picker: ^1.1.2
+  google_mlkit_text_recognition: ^0.13.0
   archive: ^4.7.1
   # #12: gọi máy chủ trung gian tóm tắt AI. Đã có sẵn trong pubspec.lock dạng
   # transitive; khai báo trực tiếp để dùng ổn định.

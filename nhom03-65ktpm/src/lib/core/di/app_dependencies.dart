@@ -11,12 +11,17 @@ import '../../features/notes/data/datasources/remote/supabase_notes_remote_data_
 import '../../features/notes/data/repositories/note_repository_impl.dart';
 import '../../features/notes/data/repositories/synced_note_repository.dart';
 import '../../features/notes/domain/repositories/note_repository.dart';
-import '../../features/stats/domain/repositories/study_activity_source.dart';
 import '../../features/reminders/data/datasources/local/local_reminder_notifications.dart';
 import '../../features/reminders/data/datasources/local/reminder_notifications_data_source.dart';
 import '../../features/reminders/data/repositories/reminder_repository_impl.dart';
 import '../../features/reminders/domain/repositories/reminder_note_source.dart';
 import '../../features/reminders/domain/repositories/reminder_repository.dart';
+import '../../features/scan/data/repositories/ocr_repository_impl.dart';
+import '../../features/scan/data/repositories/scan_repository_impl.dart';
+import '../../features/scan/domain/repositories/ocr_note_saver.dart';
+import '../../features/scan/domain/repositories/ocr_repository.dart';
+import '../../features/scan/domain/repositories/scan_repository.dart';
+import '../../features/stats/domain/repositories/study_activity_source.dart';
 import '../../features/subjects/data/datasources/remote/supabase_subjects_remote_data_source.dart';
 import '../../features/subjects/data/repositories/subject_repository_impl.dart';
 import '../../features/subjects/domain/repositories/note_classification_repository.dart';
@@ -28,18 +33,19 @@ import '../database/app_database.dart';
 import '../database/notes_dao.dart';
 import '../database/quiz_scores_dao.dart';
 import '../database/reminders_dao.dart';
+import '../database/subjects_dao.dart';
 import '../services/ai_client.dart';
 import '../sync/sync_status.dart';
-import 'study_activity_adapter.dart';
-import 'reminder_note_adapter.dart';
-import '../database/subjects_dao.dart';
 import 'note_classification_adapter.dart';
+import 'ocr_note_saver_impl.dart';
+import 'reminder_note_adapter.dart';
+import 'study_activity_adapter.dart';
 
 /// Nơi duy nhất khởi tạo database và repository.
 ///
 /// `main.dart` tạo một instance rồi truyền xuống widget tree; test có thể truyền
 /// [executor] là `NativeDatabase.memory()` để chạy trong bộ nhớ, [authRepository]
-/// là bản giả để không cần Firebase, và [aiClient] là bản giả để không gọi mạng.
+/// là bản giả để không cần Supabase, và [aiClient] là bản giả để không gọi mạng.
 class AppDependencies {
   AppDependencies._(
     this._quizScoresDao, {
@@ -47,6 +53,9 @@ class AppDependencies {
     required this.notesDao,
     required this.noteRepository,
     required this.authRepository,
+    required this.scanRepository,
+    required this.ocrRepository,
+    required this.ocrNoteSaver,
     required this.aiClient,
     required this.summaryRepository,
     required this.syncMonitor,
@@ -68,6 +77,8 @@ class AppDependencies {
     String databaseName = 'smart_note',
     required AuthRepository authRepository,
     bool isolateLocalData = false,
+    ScanRepository? scanRepository,
+    OcrRepository? ocrRepository,
     AiClient? aiClient,
     String? defaultAiEndpoint,
     String? aiPublishableKey,
@@ -148,6 +159,12 @@ class AppDependencies {
       notesDao: notesDao,
       noteRepository: noteRepository,
       authRepository: authRepository,
+      scanRepository: scanRepository ?? ScanRepositoryImpl(),
+      ocrRepository: ocrRepository ?? OcrRepositoryImpl(),
+      ocrNoteSaver: OcrNoteSaverImpl(
+        currentDatabase: currentDatabase,
+        syncedNotes: syncedNotes,
+      ),
       aiClient: resolvedAiClient,
       summaryRepository: SummaryRepositoryImpl(
         AiSummaryRemoteDataSourceImpl(resolvedAiClient),
@@ -179,6 +196,9 @@ class AppDependencies {
   final NotesDao notesDao;
   final NoteRepository noteRepository;
   final AuthRepository authRepository;
+  final ScanRepository scanRepository;
+  final OcrRepository ocrRepository;
+  final OcrNoteSaver ocrNoteSaver;
   final QuizScoresDao Function() _quizScoresDao;
   QuizScoresDao get quizScoresDao => _quizScoresDao();
 
