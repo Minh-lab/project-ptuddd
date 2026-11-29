@@ -41,8 +41,14 @@ class MlKitOcrDataSourceImpl implements MlKitOcrDataSource {
         )
         .toList();
 
+    final paragraphs = blocks.map((block) => block.text).join('\n\n');
+    final whitespace = RegExp(r'\s+');
+    final preservesWords =
+        paragraphs.replaceAll(whitespace, ' ').trim() ==
+        recognized.text.replaceAll(whitespace, ' ').trim();
+
     return OcrRecognitionPayload(
-      fullText: recognized.text.trim(),
+      fullText: preservesWords ? paragraphs : recognized.text,
       blocks: blocks,
     );
   }

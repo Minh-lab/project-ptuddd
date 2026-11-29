@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/scanned_image.dart';
 import '../../domain/repositories/ocr_note_saver.dart';
 import '../../domain/repositories/ocr_repository.dart';
@@ -82,14 +83,13 @@ class _OcrResultViewState extends State<_OcrResultView> {
         title: const Text('So sánh & Sửa văn bản'),
         actions: <Widget>[
           if (widget.image.isCropped)
-            TextButton.icon(
+            IconButton(
               onPressed: () =>
                   setState(() => _showOriginalImage = !_showOriginalImage),
               icon: Icon(
                 _showOriginalImage ? Icons.crop : Icons.image_outlined,
-                size: 18,
               ),
-              label: Text(_showOriginalImage ? 'Ảnh đã cắt' : 'Ảnh gốc'),
+              tooltip: _showOriginalImage ? 'Ảnh đã cắt' : 'Ảnh gốc',
             ),
           IconButton(
             tooltip: _isImageExpanded ? 'Thu gọn ảnh' : 'Mở rộng ảnh',
@@ -127,63 +127,46 @@ class _OcrResultViewState extends State<_OcrResultView> {
           }
         },
         builder: (BuildContext context, OcrState state) {
-          return Column(
-            children: <Widget>[
-              // Vùng 1: Ảnh trang vở để đối chiếu trực tiếp
-              if (_isImageExpanded)
-                Container(
-                  height: 210,
-                  width: double.infinity,
-                  margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: theme.colorScheme.outlineVariant),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Stack(
-                      children: <Widget>[
-                        InteractiveViewer(
-                          minScale: 1.0,
-                          maxScale: 4.0,
-                          child: Center(
-                            child: Image.memory(
-                              displayBytes,
-                              fit: BoxFit.contain,
-                            ),
+          return SafeArea(
+            top: false,
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_isImageExpanded)
+                      Container(
+                        height: constraints.maxHeight / 3,
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.sm,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(AppRadius.input),
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant,
                           ),
                         ),
-                        Positioned(
-                          left: 8,
-                          bottom: 8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black54,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              _showOriginalImage
-                                  ? 'Ảnh gốc (phóng to để đối chiếu)'
-                                  : 'Ảnh trang vở (phóng to để đối chiếu)',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: Colors.white,
-                              ),
-                            ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InteractiveViewer(
+                          maxScale: 4,
+                          child: Image.memory(
+                            displayBytes,
+                            fit: BoxFit.contain,
+                            semanticLabel: _showOriginalImage
+                                ? 'Ảnh gốc (phóng to để đối chiếu)'
+                                : 'Ảnh trang vở (phóng to để đối chiếu)',
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
+                    _buildBody(context, state),
+                  ],
                 ),
-
-              // Vùng 2: Trạng thái xử lý / Cảnh báo ảnh mờ / Khung sửa văn bản
-              Expanded(child: _buildBody(context, state)),
-            ],
+              ),
+            ),
           );
         },
       ),
@@ -234,23 +217,22 @@ class _OcrResultViewState extends State<_OcrResultView> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).pop<bool>(false),
-                      icon: const Icon(Icons.camera_alt_outlined),
-                      label: const Text('Chụp lại ảnh'),
-                    ),
+              OverflowBar(
+                alignment: MainAxisAlignment.center,
+                overflowAlignment: OverflowBarAlignment.center,
+                spacing: AppSpacing.md,
+                overflowSpacing: AppSpacing.sm,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).pop<bool>(false),
+                    icon: const Icon(Icons.camera_alt_outlined),
+                    label: const Text('Chụp lại ảnh'),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () =>
-                          context.read<OcrCubit>().switchToManualEdit(),
-                      icon: const Icon(Icons.edit_outlined),
-                      label: const Text('Nhập thủ công'),
-                    ),
+                  FilledButton.icon(
+                    onPressed: () =>
+                        context.read<OcrCubit>().switchToManualEdit(),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Nhập thủ công'),
                   ),
                 ],
               ),
@@ -309,10 +291,12 @@ class _OcrResultViewState extends State<_OcrResultView> {
                     color: theme.colorScheme.primary,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    'Nhận dạng xong trong ${durationSec}s — bạn có thể sửa chữ bên dưới',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text(
+                      'Nhận dạng xong trong ${durationSec}s — bạn có thể sửa chữ bên dưới',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -330,61 +314,50 @@ class _OcrResultViewState extends State<_OcrResultView> {
           ),
           const SizedBox(height: 12),
 
-          Expanded(
-            child: TextFormField(
-              controller: _textController,
-              enabled: !state.isSaving,
-              maxLines: null,
-              expands: true,
-              textAlignVertical: TextAlignVertical.top,
-              onChanged: (String value) =>
-                  context.read<OcrCubit>().updateText(value),
-              decoration: const InputDecoration(
-                labelText: 'Nội dung văn bản (chạm để sửa lỗi OCR)',
-                alignLabelWithHint: true,
-                border: OutlineInputBorder(),
-              ),
+          TextFormField(
+            controller: _textController,
+            enabled: !state.isSaving,
+            minLines: 4,
+            maxLines: null,
+            onChanged: (String value) =>
+                context.read<OcrCubit>().updateText(value),
+            decoration: const InputDecoration(
+              labelText: 'Nội dung văn bản (chạm để sửa lỗi OCR)',
+              alignLabelWithHint: true,
+              border: OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
 
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: state.editedText.trim().isEmpty
-                      ? null
-                      : () => _copyText(context, state.editedText),
-                  icon: const Icon(Icons.copy_outlined),
-                  label: const Text('Sao chép'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                ),
+          OverflowBar(
+            alignment: MainAxisAlignment.end,
+            overflowAlignment: OverflowBarAlignment.end,
+            spacing: AppSpacing.md,
+            overflowSpacing: AppSpacing.sm,
+            children: [
+              OutlinedButton.icon(
+                onPressed: state.editedText.trim().isEmpty
+                    ? null
+                    : () => _copyText(context, state.editedText),
+                icon: const Icon(Icons.copy_outlined),
+                label: const Text('Sao chép'),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: FilledButton.icon(
-                  onPressed: state.canSave
-                      ? () => context.read<OcrCubit>().saveAsNote(
-                          title: _titleController.text,
-                          image: widget.image,
-                        )
-                      : null,
-                  icon: state.isSaving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.save_outlined),
-                  label: Text(
-                    state.isSaving ? 'Đang lưu...' : 'Lưu thành ghi chú',
-                  ),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
+              FilledButton.icon(
+                onPressed: state.canSave
+                    ? () => context.read<OcrCubit>().saveAsNote(
+                        title: _titleController.text,
+                        image: widget.image,
+                      )
+                    : null,
+                icon: state.isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(
+                  state.isSaving ? 'Đang lưu...' : 'Lưu thành ghi chú',
                 ),
               ),
             ],

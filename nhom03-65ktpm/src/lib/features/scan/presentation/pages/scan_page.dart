@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/theme/app_spacing.dart';
 import '../../data/repositories/ocr_repository_impl.dart';
 import '../../domain/entities/scanned_image.dart';
 import '../../domain/repositories/ocr_note_saver.dart';
@@ -86,51 +87,60 @@ class _ScanPageView extends StatelessWidget {
           ),
         ],
       ),
-      body: BlocConsumer<ScanCubit, ScanState>(
-        listener: (BuildContext context, ScanState state) {
-          if (state.status == ScanStatus.failure &&
-              state.errorMessage != null) {
-            if (state.isPermissionDenied) {
-              _showPermissionDeniedDialog(context, state.errorMessage!);
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.errorMessage!),
-                  backgroundColor: theme.colorScheme.error,
+      body: SafeArea(
+        top: false,
+        child: BlocConsumer<ScanCubit, ScanState>(
+          listener: (BuildContext context, ScanState state) {
+            if (state.status == ScanStatus.failure &&
+                state.errorMessage != null) {
+              if (state.isPermissionDenied) {
+                _showPermissionDeniedDialog(context, state.errorMessage!);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(state.errorMessage!),
+                    backgroundColor: theme.colorScheme.error,
+                  ),
+                );
+              }
+            }
+          },
+          builder: (BuildContext context, ScanState state) {
+            if (state.isLoading) {
+              return const Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      CircularProgressIndicator(),
+                      SizedBox(height: AppSpacing.lg),
+                      Text(
+                        'Đang xử lý hình ảnh...',
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
                 ),
               );
             }
-          }
-        },
-        builder: (BuildContext context, ScanState state) {
-          if (state.isLoading) {
-            return const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Đang xử lý hình ảnh...'),
-                ],
-              ),
-            );
-          }
 
-          if (!state.hasImage) {
-            return _EmptyScanView(
-              onCapture: () => context.read<ScanCubit>().captureImage(),
-              onPick: () => context.read<ScanCubit>().pickImage(),
-            );
-          }
+            if (!state.hasImage) {
+              return _EmptyScanView(
+                onCapture: () => context.read<ScanCubit>().captureImage(),
+                onPick: () => context.read<ScanCubit>().pickImage(),
+              );
+            }
 
-          final image = state.image!;
-          return _PreviewScanView(
-            image: image,
-            onCrop: () => _openCropPage(context, image),
-            onPickAnother: () => _showSourceDialog(context),
-            onContinueOcr: () => _openOcrPage(context, image),
-          );
-        },
+            final image = state.image!;
+            return _PreviewScanView(
+              image: image,
+              onCrop: () => _openCropPage(context, image),
+              onPickAnother: () => _showSourceDialog(context),
+              onContinueOcr: () => _openOcrPage(context, image),
+            );
+          },
+        ),
       ),
     );
   }
@@ -174,7 +184,8 @@ class _ScanPageView extends StatelessWidget {
       context: context,
       builder: (BuildContext bottomSheetContext) {
         return SafeArea(
-          child: Wrap(
+          child: ListView(
+            shrinkWrap: true,
             children: <Widget>[
               ListTile(
                 leading: const Icon(Icons.camera_alt),
@@ -249,9 +260,11 @@ class _EmptyScanView extends StatelessWidget {
             const SizedBox(height: 36),
             SizedBox(
               width: double.infinity,
-              height: 52,
               child: FilledButton.icon(
                 onPressed: onCapture,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                ),
                 icon: const Icon(Icons.camera_alt_outlined),
                 label: const Text(
                   'Chụp ảnh bằng Camera',
@@ -262,9 +275,11 @@ class _EmptyScanView extends StatelessWidget {
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
-              height: 52,
               child: OutlinedButton.icon(
                 onPressed: onPick,
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                ),
                 icon: const Icon(Icons.photo_library_outlined),
                 label: const Text(
                   'Chọn ảnh từ thư viện',
@@ -296,80 +311,82 @@ class _PreviewScanView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: <Widget>[
-          // Trạng thái / Nhãn đã cắt
-          Row(
-            children: <Widget>[
-              Icon(
-                image.isCropped ? Icons.crop_free : Icons.image_outlined,
-                size: 20,
-                color: image.isCropped
-                    ? Colors.green
-                    : theme.colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                image.isCropped ? 'Trang vở đã cắt chuẩn' : 'Ảnh gốc trang vở',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: image.isCropped ? Colors.green : null,
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: AppSpacing.sm,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      image.isCropped ? Icons.crop_free : Icons.image_outlined,
+                      size: 20,
+                      color: image.isCropped
+                          ? Colors.green
+                          : theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Flexible(
+                      child: Text(
+                        image.isCropped
+                            ? 'Trang vở đã cắt chuẩn'
+                            : 'Ảnh gốc trang vở',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: image.isCropped ? Colors.green : null,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                TextButton.icon(
+                  onPressed: onPickAnother,
+                  icon: const Icon(Icons.swap_horiz),
+                  label: const Text('Đổi ảnh'),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              height: constraints.maxHeight * 2 / 3,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                child: ColoredBox(
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  child: Image.memory(image.activeBytes, fit: BoxFit.contain),
                 ),
               ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: onPickAnother,
-                icon: const Icon(Icons.swap_horiz, size: 18),
-                label: const Text('Đổi ảnh'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          // Xem trước ảnh
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: double.infinity,
-                color: Colors.black12,
-                child: Image.memory(image.activeBytes, fit: BoxFit.contain),
-              ),
             ),
-          ),
-          const SizedBox(height: 16),
-
-          // Nút cắt ảnh & Tiếp tục
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: OutlinedButton.icon(
+            const SizedBox(height: AppSpacing.lg),
+            OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: AppSpacing.md,
+              overflowSpacing: AppSpacing.sm,
+              children: [
+                OutlinedButton.icon(
                   onPressed: onCrop,
                   icon: const Icon(Icons.crop),
                   label: Text(
                     image.isCropped ? 'Cắt lại' : 'Cắt ảnh / Căn viền',
                   ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.icon(
+                FilledButton.icon(
                   onPressed: onContinueOcr,
                   icon: const Icon(Icons.arrow_forward),
                   label: const Text('Tiếp tục OCR'),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

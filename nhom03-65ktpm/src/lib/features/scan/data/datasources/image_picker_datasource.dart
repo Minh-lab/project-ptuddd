@@ -15,11 +15,6 @@ class ImagePickerDataSourceImpl implements ImagePickerDataSource {
 
   @override
   Future<XFile?> pickImage(ImageSource source) {
-    return _picker.pickImage(
-      source: source,
-      imageQuality: 90,
-      maxWidth: 2048,
-      maxHeight: 2048,
-    );
+    return _picker.pickImage(source: source);
   }
 }

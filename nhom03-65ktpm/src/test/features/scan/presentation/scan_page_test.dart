@@ -144,6 +144,54 @@ void main() {
     expect(find.byType(Image), findsOneWidget);
   });
 
+  for (final size in [const Size(320, 568), const Size(740, 240)]) {
+    testWidgets('Chụp và đổi ảnh ở ${size.width}×${size.height}, chữ 2×', (
+      WidgetTester tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      repository.imageToReturn = ScannedImage(
+        id: 'captured',
+        originalPath: '/mock/captured.png',
+        originalBytes: transparentPng,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: ScanPage(scanRepository: repository),
+        ),
+      );
+
+      final capture = find.text('Chụp ảnh bằng Camera');
+      await tester.ensureVisible(capture);
+      await tester.pumpAndSettle();
+      await tester.tap(capture);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(Image)).height, greaterThan(0));
+
+      for (final label in ['Cắt ảnh / Căn viền', 'Tiếp tục OCR', 'Đổi ảnh']) {
+        final action = find.text(label);
+        await tester.ensureVisible(action);
+        await tester.pumpAndSettle();
+        expect(action.hitTestable(), findsOneWidget);
+      }
+
+      await tester.tap(find.text('Đổi ảnh'));
+      await tester.pumpAndSettle();
+      final gallery = find.text('Chọn ảnh khác từ Thư viện');
+      await tester.ensureVisible(gallery);
+      await tester.pumpAndSettle();
+      expect(gallery.hitTestable(), findsOneWidget);
+    });
+  }
+
   testWidgets('Hiển thị hộp thoại hướng dẫn khi bị từ chối quyền camera', (
     WidgetTester tester,
   ) async {
