@@ -8,9 +8,9 @@
 
 | Thành phần | Vai trò |
 |---|---|
-| Drift (SQLite trên máy) | **Cache offline theo Firebase UID** cho chế độ đồng bộ |
+| Drift (SQLite trên máy) | **Cache offline theo Supabase Auth ID** cho chế độ đồng bộ |
 | Supabase `public.notes` | **Nguồn dùng chung** — REST để đọc, RPC `save_note_revision` để ghi và lưu phiên bản, Realtime để nhận thay đổi |
-| Firebase Auth | Danh tính; ID token được gửi làm JWT cho Supabase |
+| Supabase Auth | Đăng nhập email/mật khẩu và cấp JWT cho phiên |
 
 Luồng:
 
@@ -23,7 +23,7 @@ Mã nguồn:
 
 | File | Nội dung |
 |---|---|
-| `core/services/supabase_bootstrap.dart` | Khởi tạo Supabase từ `--dart-define`, gắn ID token Firebase |
+| `core/services/supabase_bootstrap.dart` | Khởi tạo Supabase với cấu hình công khai của nhóm |
 | `core/sync/sync_status.dart` | `SyncStatus` + `SyncMonitor` (nguồn phát trạng thái) |
 | `features/notes/data/sync/note_sync_rules.dart` | Quy tắc hợp nhất (hàm thuần, có test) |
 | `features/notes/data/datasources/remote/` | Interface + hiện thực Supabase |
@@ -54,22 +54,12 @@ Mã nguồn:
 ## 4. Cấu hình để chạy thật
 
 ```bash
-flutter run \
-  --dart-define=SUPABASE_URL=https://hxzimpvamyzyqdhkxexl.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=<anon/publishable key>
+flutter run --dart-define=SMARTNOTE_ENABLE_SYNC=true
 ```
 
-Thiếu biến → app chạy chế độ **chỉ lưu trên máy** (`SyncStatus.disabled`, không hiện chỉ báo).
-
-Trước khi chạy thật, áp dụng [SQL phiên bản và Realtime](sql/20261127_dong_bo_phien_ban_ghi_chu.sql).
-SDK sẽ dùng RPC mới cho tất cả lần ghi đồng bộ.
-
-Điều kiện phía Supabase (Dashboard):
-
-1. **Authentication → Third-party auth → Firebase**: nhập Firebase Project ID.
-2. Người dùng Firebase phải có custom claim `role = "authenticated"`; nếu không, request chạy
-   như `anon` và RLS từ chối toàn bộ (bảng rỗng, không lỗi rõ ràng).
-3. RLS đã đúng: `notes_owner` dùng `user_id = (select auth.jwt() ->> 'sub')`.
+Mặc định app lưu ghi chú trên máy theo từng tài khoản Supabase. Khi bật đồng
+bộ, áp dụng [SQL phiên bản và Realtime](sql/20261127_dong_bo_phien_ban_ghi_chu.sql);
+RLS dùng `user_id = (select auth.jwt() ->> 'sub')` với JWT của phiên Supabase.
 
 Chỉ dùng **anon/publishable key** trong app. Không nhúng khoá quản trị cấp server —
 `test/security/no_api_key_test.dart` sẽ chặn nếu ai đó làm vậy.
@@ -89,8 +79,6 @@ Chỉ dùng **anon/publishable key** trong app. Không nhúng khoá quản trị
 - Đồng bộ hiện áp dụng cho ghi chú và nhật ký lưu trong bảng `notes`.
 - Lịch sử phiên bản đọc được qua bảng `note_versions` với RLS theo UID.
   Ứng dụng hiện chưa có màn phục hồi lịch sử.
-- Cache dùng tệp SQLite riêng cho từng Firebase UID khi bật đồng bộ. Tệp
-  `smart_note` từ chế độ chỉ lưu trên máy vẫn được giữ. Nó không tự nhập sang
-  tài khoản cloud vì các bản ghi cũ không chứa UID chủ sở hữu.
-- Xác minh trên Supabase thật cần Third-party auth Firebase, claim
-  `authenticated`, publishable key và hai phiên thử đã đăng nhập cùng UID.
+- Cache mới dùng tệp SQLite theo Supabase Auth ID. Tài khoản và dữ liệu
+  gắn với Firebase UID trước đây không được nhập vào bản mới.
+- Kiểm tra đồng bộ bằng hai thiết bị đăng nhập cùng một tài khoản Supabase mới.

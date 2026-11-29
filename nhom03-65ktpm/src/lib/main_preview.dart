@@ -12,8 +12,7 @@ import 'features/notes/domain/entities/note.dart';
 /// flutter run -t lib/main_preview.dart
 /// ```
 ///
-/// Không khởi tạo Firebase, nên chạy được trên máy chưa có
-/// `google-services.json`. Đăng nhập bằng bất kỳ email/mật khẩu hợp lệ.
+/// Chạy ngoại tuyến với dữ liệu mẫu. Có thể dùng bất kỳ email/mật khẩu hợp lệ.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final dependencies = AppDependencies.create(

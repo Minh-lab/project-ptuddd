@@ -38,13 +38,13 @@ class _RecordingTransport implements AiTransport {
 AiClient _client(
   _Handler handler, {
   Duration timeout = const Duration(seconds: 15),
-  Future<String?> Function()? idTokenProvider,
+  Future<String?> Function()? sessionTokenProvider,
 }) {
   return AiClient(
     endpoint: Uri.parse('https://proxy.test/summarize'),
     transport: _RecordingTransport(handler),
     timeout: timeout,
-    idTokenProvider: idTokenProvider,
+    sessionTokenProvider: sessionTokenProvider,
   );
 }
 
@@ -85,19 +85,19 @@ void main() {
       expect(payload['title'], 'Giải tích');
     });
 
-    test('gắn token Firebase vào header Authorization', () async {
+    test('gắn token Supabase vào header Authorization', () async {
       final transport = _RecordingTransport((_, _, _) async => _ok('ok'));
       final client = AiClient(
         endpoint: Uri.parse('https://proxy.test/summarize'),
         transport: transport,
-        idTokenProvider: () async => 'firebase-token',
+        sessionTokenProvider: () async => 'supabase-token',
       );
 
       await client.summarize(text: 'Nội dung', mode: 'long');
 
       expect(
         transport.headers.single['Authorization'],
-        'Bearer firebase-token',
+        'Bearer supabase-token',
       );
     });
 
@@ -108,7 +108,7 @@ void main() {
         endpoint: Uri.parse('https://proxy.test/summarize'),
         transport: transport,
         timeout: const Duration(milliseconds: 15),
-        idTokenProvider: () => token.future,
+        sessionTokenProvider: () => token.future,
       );
 
       await expectLater(

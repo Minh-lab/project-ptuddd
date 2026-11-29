@@ -1,18 +1,17 @@
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/app_user.dart';
 
-/// Chuyển `User` của Firebase thành [AppUser] thuần Dart.
 extension UserMapper on User {
   AppUser toAppUser() {
+    final displayName = userMetadata?['display_name'];
     return AppUser(
-      id: uid,
+      id: id,
       email: email ?? '',
-      displayName: displayName,
-      emailVerified: emailVerified,
+      displayName: displayName is String ? displayName : null,
+      emailVerified: emailConfirmedAt != null,
     );
   }
 }
 
-/// Chuyển `User?` của Firebase; trả `null` khi chưa đăng nhập.
 AppUser? mapUserOrNull(User? user) => user?.toAppUser();

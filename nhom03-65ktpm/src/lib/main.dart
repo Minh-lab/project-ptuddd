@@ -1,48 +1,51 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/di/app_dependencies.dart';
-import 'core/services/firebase_bootstrap.dart';
 import 'core/services/shared_client_config.dart';
 import 'core/services/supabase_bootstrap.dart';
-import 'features/auth/presentation/pages/firebase_config_error_page.dart';
+import 'core/theme/app_theme.dart';
+import 'core/widgets/error_view.dart';
+import 'features/auth/data/datasources/remote/supabase_auth_data_source.dart';
+import 'features/auth/data/repositories/auth_repository_impl.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  const shared = SharedClientConfig();
+  await _startApp();
+}
 
+Future<void> _startApp() async {
+  const config = SharedClientConfig();
+  final SupabaseClient supabase;
   try {
-    await FirebaseBootstrap.initialize(
-      sharedOptions: shared.firebaseOptionsFor(defaultTargetPlatform),
+    supabase = await SupabaseBootstrap.initialize(config);
+  } on Exception {
+    runApp(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: SafeArea(
+            child: ErrorView(
+              message:
+                  'Không thể khởi tạo Supabase. Kiểm tra cấu hình và thử lại.',
+              onRetry: _startApp,
+            ),
+          ),
+        ),
+      ),
     );
-  } on FirebaseException catch (error) {
-    runApp(FirebaseConfigErrorPage(detail: 'Mã lỗi: ${error.code}'));
-    return;
-  } catch (error) {
-    runApp(FirebaseConfigErrorPage(detail: '$error'));
     return;
   }
 
-  // Supabase là kho dữ liệu dùng chung (#21). Không cấu hình thì trả `null` và
-  // app chạy ở chế độ chỉ lưu trên máy.
-  final SupabaseClient? supabase = await SupabaseBootstrap.initialize(
-    accessToken: _firebaseIdToken,
-    sharedUrl: shared.supabaseUrl,
-    sharedPublishableKey: shared.supabasePublishableKey,
-  );
   final dependencies = AppDependencies.create(
-    supabaseClient: supabase,
-    defaultAiEndpoint: shared.aiEndpoint,
+    databaseName: 'smart_note_supabase',
+    isolateLocalData: true,
+    authRepository: AuthRepositoryImpl(SupabaseAuthDataSource(supabase.auth)),
+    supabaseClient: SupabaseBootstrap.enableSync ? supabase : null,
+    defaultAiEndpoint: config.aiEndpoint,
+    aiPublishableKey: config.supabasePublishableKey,
+    sessionTokenProvider: () async => supabase.auth.currentSession?.accessToken,
   );
   runApp(SmartNoteApp(dependencies: dependencies));
-}
-
-/// Supabase dùng JWT của Firebase (Third-party auth → Firebase), nên mỗi lần
-/// Supabase cần token (REST, Realtime, refresh) ta trả ID token hiện tại.
-Future<String?> _firebaseIdToken() async {
-  final user = FirebaseAuth.instance.currentUser;
-  return user?.getIdToken();
 }

@@ -2,3 +2,5 @@
 .flutter-plugins
 .flutter-plugins-dependencies
 /config/shared_client.json
+/android/app/google-services.json
+/ios/Runner/GoogleService-Info.plist

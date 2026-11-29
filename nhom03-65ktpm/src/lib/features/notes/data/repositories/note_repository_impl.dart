@@ -10,9 +10,12 @@ import '../models/note_mapper.dart';
 /// Sau này tầng này sẽ gộp thêm `datasources/remote` (Supabase) mà không đổi
 /// interface của domain.
 class NoteRepositoryImpl implements NoteRepository {
-  NoteRepositoryImpl(this._dao);
+  NoteRepositoryImpl(NotesDao dao) : this.withDao(() => dao);
 
-  final NotesDao _dao;
+  NoteRepositoryImpl.withDao(this._resolveDao);
+
+  final NotesDao Function() _resolveDao;
+  NotesDao get _dao => _resolveDao();
 
   @override
   Stream<List<Note>> watchNotes() {
