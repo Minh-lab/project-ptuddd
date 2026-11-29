@@ -26,10 +26,30 @@ class NotesDao extends DatabaseAccessor<AppDatabase> with _$NotesDaoMixin {
     return query.get();
   }
 
+  Future<List<NoteRow>> getAllForBackup(String userId) {
+    final query = select(notes)
+      ..where((Notes t) => t.userId.equals(userId))
+      ..orderBy([(Notes t) => OrderingTerm.desc(t.updatedAt)]);
+    return query.get();
+  }
+
+  Future<List<String>> insertBackupNotesIfMissing(
+    List<NotesCompanion> rows,
+  ) async {
+    return transaction(() async {
+      final skippedIds = <String>[];
+      for (final row in rows) {
+        final inserted = await into(notes)
+            .insert(row, mode: InsertMode.insertOrIgnore);
+        if (inserted == 0) skippedIds.add(row.id.value);
+      }
+      return skippedIds;
+    });
+  }
+
   Future<NoteRow?> findById(String id, String userId) {
-    return (select(
-      notes,
-    )..where((Notes t) => t.id.equals(id) & t.userId.equals(userId)))
+    return (select(notes)
+          ..where((Notes t) => t.id.equals(id) & t.userId.equals(userId)))
         .getSingleOrNull();
   }
 
@@ -55,14 +75,11 @@ class NotesDao extends DatabaseAccessor<AppDatabase> with _$NotesDaoMixin {
     });
   }
 
-  Future<bool> updateNote(
-    String id,
-    String userId,
-    NotesCompanion row,
-  ) async {
-    final affected = await (update(
-      notes,
-    )..where((Notes t) => t.id.equals(id) & t.userId.equals(userId))).write(row);
+  Future<bool> updateNote(String id, String userId, NotesCompanion row) async {
+    final affected =
+        await (update(notes)
+              ..where((Notes t) => t.id.equals(id) & t.userId.equals(userId)))
+            .write(row);
     return affected > 0;
   }
 

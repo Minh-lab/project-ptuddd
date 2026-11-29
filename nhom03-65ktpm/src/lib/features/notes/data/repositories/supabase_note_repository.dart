@@ -1,9 +1,10 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart';
-
-import '../../../../core/database/notes_dao.dart';
 import 'package:flutter/foundation.dart';
+
+import '../../../../core/database/app_database.dart';
+import '../../../../core/database/notes_dao.dart';
 import '../../../../core/error/failure.dart';
 import '../../domain/entities/note.dart';
 import '../../domain/repositories/note_repository.dart';
@@ -60,42 +61,69 @@ class SupabaseNoteRepository implements NoteRepository {
   Future<void> deleteNote(String id) => _localRepository.deleteNote(id);
 
   Future<void> _syncRemoteNotes() async {
-  final userId = _currentUserId();
+    final userId = _currentUserId();
 
-  debugPrint('========== SUPABASE SYNC ==========');
-  debugPrint('Firebase UID: $userId');
+    debugPrint('========== SUPABASE SYNC ==========');
+    debugPrint('Firebase UID: $userId');
 
-  if (userId == null || userId.isEmpty) {
-    throw const DatabaseFailure(
-      'Cần đăng nhập Firebase để tải ghi chú từ Supabase.',
-    );
-  }
-
-  try {
-    debugPrint('Đang gọi Supabase lấy notes...');
-
-    final remoteNotes = await _remoteDataSource.fetchNotes(userId);
-
-    debugPrint('Supabase trả về ${remoteNotes.length} ghi chú');
-
-    for (final note in remoteNotes) {
-      debugPrint('Đang lưu note: ${note.title}');
-
-      await _notesDao.upsertSyncedNote(
-        note.toCompanion().copyWith(
-          userId: Value(userId),
-          deletedAt: const Value<DateTime?>(null),
-        ),
+    if (userId == null || userId.isEmpty) {
+      throw const DatabaseFailure(
+        'Cần đăng nhập Firebase để tải ghi chú từ Supabase.',
       );
     }
 
-    debugPrint('Đồng bộ hoàn thành!');
-    debugPrint('==================================');
-  } on Failure {
-    rethrow;
-  } on Object catch (error) {
-    debugPrint('LỖI SYNC: $error');
-    throw DatabaseFailure('Không đồng bộ được ghi chú: $error');
+    try {
+      debugPrint('Đang gọi Supabase lấy notes...');
+
+      final remoteNotes = await _remoteDataSource.fetchNotes(userId);
+
+      debugPrint('Supabase trả về ${remoteNotes.length} ghi chú');
+
+      for (final note in remoteNotes) {
+        final localNote = await _notesDao.findById(note.id, userId);
+        if (localNote != null && _keepLocalVersion(localNote, note)) {
+          continue;
+        }
+        debugPrint('Đang lưu note: ${note.title}');
+
+        await _notesDao.upsertSyncedNote(
+          note.toCompanion().copyWith(
+            userId: Value(userId),
+            deletedAt: const Value<DateTime?>(null),
+          ),
+        );
+      }
+
+      debugPrint('Đồng bộ hoàn thành!');
+      debugPrint('==================================');
+    } on Failure {
+      rethrow;
+    } on Object catch (error) {
+      debugPrint('LỖI SYNC: $error');
+      throw DatabaseFailure('Không đồng bộ được ghi chú: $error');
+    }
   }
-}
+
+  bool _keepLocalVersion(NoteRow local, Note remote) {
+    final localUpdatedAt = local.updatedAt.millisecondsSinceEpoch;
+    final remoteUpdatedAt = remote.updatedAt.millisecondsSinceEpoch;
+    if (local.deletedAt != null && localUpdatedAt >= remoteUpdatedAt) {
+      return true;
+    }
+    if (localUpdatedAt > remoteUpdatedAt) return true;
+    if (localUpdatedAt < remoteUpdatedAt) return false;
+
+    final localTags = local.tags.isEmpty
+        ? const <String>[]
+        : local.tags
+              .split(',')
+              .map((String tag) => tag.trim())
+              .where((String tag) => tag.isNotEmpty)
+              .toList();
+    return local.title != remote.title ||
+        local.content != remote.content ||
+        local.kind != remote.kind.name ||
+        local.subjectId != remote.subjectId ||
+        localTags.join(',') != remote.tags.join(',');
+  }
 }
