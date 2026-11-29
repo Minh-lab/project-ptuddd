@@ -6,6 +6,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/domain/entities/app_user.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
+import '../../features/backup/data/datasources/backup_auth_provider.dart';
+import '../../features/backup/data/datasources/supabase_backup_data_source.dart';
+import '../../features/backup/data/repositories/supabase_backup_repository.dart';
+import '../../features/backup/data/services/backup_file_gateway.dart';
+import '../../features/backup/domain/repositories/backup_repository.dart';
+import '../../features/backup/domain/services/backup_file_gateway.dart';
+import '../../features/notes/data/repositories/supabase_note_share_repository.dart';
+import '../../features/notes/domain/repositories/note_share_repository.dart';
 import '../../features/notes/data/datasources/remote/notes_remote_data_source.dart';
 import '../../features/notes/data/datasources/remote/supabase_notes_remote_data_source.dart';
 import '../../features/notes/data/repositories/note_repository_impl.dart';
@@ -53,6 +61,9 @@ class AppDependencies {
     required this.notesDao,
     required this.noteRepository,
     required this.authRepository,
+    required this.noteShareRepository,
+    required this.backupRepository,
+    required this.backupFileGateway,
     required this.scanRepository,
     required this.ocrRepository,
     required this.ocrNoteSaver,
@@ -62,6 +73,7 @@ class AppDependencies {
     required this.syncedNotes,
     required this.accountDatabases,
     required this.syncSession,
+    required this.shareSession,
     required this.studyActivity,
     required this.reminderRepository,
     required this.reminderNotes,
@@ -84,6 +96,8 @@ class AppDependencies {
     String? aiPublishableKey,
     Future<String?> Function()? sessionTokenProvider,
     SupabaseClient? supabaseClient,
+    SupabaseClient? accountClient,
+    NoteShareRepository? noteShareRepository,
     NotesRemoteDataSource? notesRemote,
     ReminderNotificationsDataSource? reminderNotifications,
   }) {
@@ -153,12 +167,37 @@ class AppDependencies {
       notes: reminderNotes,
     );
 
+    final supabaseShare = accountClient == null
+        ? null
+        : SupabaseNoteShareRepository(accountClient);
+    final shareSession = supabaseShare == null
+        ? null
+        : authRepository.authStateChanges().listen((user) async {
+            if (user == null) return;
+            try {
+              await supabaseShare.syncProfile();
+            } on Exception {
+              // Thử đăng ký lại hộp thư khi mở màn hình chia sẻ.
+              return;
+            }
+          });
+
     return AppDependencies._(
       () => QuizScoresDao(currentDatabase()),
       database: database,
       notesDao: notesDao,
       noteRepository: noteRepository,
       authRepository: authRepository,
+      noteShareRepository: noteShareRepository ?? supabaseShare,
+      shareSession: shareSession,
+      backupRepository: accountClient == null
+          ? null
+          : SupabaseBackupRepository(
+              authProvider: AccountBackupAuthProvider(authRepository),
+              remoteDataSource: SupabaseBackupDataSource(accountClient),
+              notesDaoForUser: (uid) => NotesDao(databaseFor(uid)),
+            ),
+      backupFileGateway: FilePickerBackupFileGateway(),
       scanRepository: scanRepository ?? ScanRepositoryImpl(),
       ocrRepository: ocrRepository ?? OcrRepositoryImpl(),
       ocrNoteSaver: OcrNoteSaverImpl(
@@ -196,6 +235,9 @@ class AppDependencies {
   final NotesDao notesDao;
   final NoteRepository noteRepository;
   final AuthRepository authRepository;
+  final NoteShareRepository? noteShareRepository;
+  final BackupRepository? backupRepository;
+  final BackupFileGateway backupFileGateway;
   final ScanRepository scanRepository;
   final OcrRepository ocrRepository;
   final OcrNoteSaver ocrNoteSaver;
@@ -215,6 +257,7 @@ class AppDependencies {
 
   final Map<String, AppDatabase> accountDatabases;
   final StreamSubscription<AppUser?>? syncSession;
+  final StreamSubscription<AppUser?>? shareSession;
   final SubjectRepository subjectRepository;
   final NoteClassificationRepository noteClassificationRepository;
 
@@ -233,6 +276,7 @@ class AppDependencies {
   Future<void> dispose() async {
     aiClient.close();
     await syncSession?.cancel();
+    await shareSession?.cancel();
     await reminderSession?.cancel();
     await reminderNotifications.dispose();
     await syncedNotes?.dispose();
