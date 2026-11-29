@@ -620,6 +620,7 @@ class _NoteEditorPageState extends State<NoteEditorPage>
   }
 
   Widget _readingWidth(Widget child) => Center(
+    heightFactor: 1,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: AppSizes.readingMaxWidth),
       child: child,
