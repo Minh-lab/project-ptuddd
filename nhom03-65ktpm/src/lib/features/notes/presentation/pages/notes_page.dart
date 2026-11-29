@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../backup/presentation/pages/backup_restore_page.dart';
 import '../../../../core/di/app_dependencies.dart';
 import '../../domain/entities/note.dart';
 import '../../domain/services/note_search.dart';
@@ -96,6 +97,18 @@ class _NotesPageState extends State<NotesPage> {
                         child: Text('Nhật ký'),
                       ),
                     ],
+                  ),
+                  IconButton(
+                    tooltip: 'Sao lưu và khôi phục',
+                    icon: const Icon(Icons.backup_outlined),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => BackupRestorePage(
+                          repository: widget.dependencies.backupRepository,
+                          fileGateway: widget.dependencies.backupFileGateway,
+                        ),
+                      ),
+                    ),
                   ),
                   ...widget.actions,
                 ]
