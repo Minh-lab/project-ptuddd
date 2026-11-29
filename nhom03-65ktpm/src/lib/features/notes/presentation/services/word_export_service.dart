@@ -12,7 +12,9 @@ class WordExportService {
 
     final archive = Archive();
     archive
-      ..addFile(ArchiveFile('[Content_Types].xml', 0, utf8.encode(_contentTypesXml)))
+      ..addFile(
+        ArchiveFile('[Content_Types].xml', 0, utf8.encode(_contentTypesXml)),
+      )
       ..addFile(ArchiveFile('_rels/.rels', 0, utf8.encode(_rootRelsXml)))
       ..addFile(
         ArchiveFile('word/document.xml', 0, utf8.encode(_documentXml(notes))),
