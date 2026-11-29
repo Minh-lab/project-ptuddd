@@ -109,5 +109,29 @@ void main() {
       final result = await repository.pickFromGallery();
       expect(result, isNull);
     });
+
+    test('báo lỗi khi không thể ghi ảnh gốc hoặc ảnh cắt', () async {
+      final source = await File('${tempRoot.path}/source.jpg')
+          .writeAsBytes([1]);
+      dataSource.fileToReturn = XFile(source.path);
+      final scanned = (await repository.pickFromGallery())!;
+      final unwritableRepository = ScanRepositoryImpl(
+        dataSource: dataSource,
+        storageDirectoryProvider: () async => Directory(source.path),
+      );
+
+      await expectLater(
+        unwritableRepository.pickFromGallery(),
+        throwsA(isA<ScanFailure>()),
+      );
+      await expectLater(
+        unwritableRepository.saveCroppedImage(
+          image: scanned,
+          croppedBytes: Uint8List.fromList([2]),
+        ),
+        throwsA(isA<ScanFailure>()),
+      );
+      expect(scanned.croppedPath, isNull);
+    });
   });
 }

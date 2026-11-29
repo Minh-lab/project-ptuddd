@@ -1,9 +1,6 @@
-import { decodeProtectedHeader, importX509, jwtVerify } from "npm:jose@6.2.18";
 import { createHandler, type Mode, RequestError } from "./handler.ts";
+import { verifySupabaseUser } from "./verify_user.ts";
 
-const certUrl =
-  "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
-const projectId = Deno.env.get("FIREBASE_PROJECT_ID");
 const geminiSecretName = Deno.env.get("GEMINI_SECRET_NAME");
 const geminiKey = geminiSecretName
   ? Deno.env.get(geminiSecretName)
@@ -38,60 +35,13 @@ const quizSchema = {
   },
 };
 
-let certs: { expires: number; values: Record<string, string> } | undefined;
-let certRequest: Promise<NonNullable<typeof certs>> | undefined;
+const authKey = Deno.env.get("SUPABASE_ANON_KEY") ?? serverKey;
 
-async function fetchCertificates(signal: AbortSignal) {
-  const response = await fetch(certUrl, { signal });
-  if (!response.ok) throw new RequestError(503, "auth_unavailable");
-  const seconds = Number(
-    response.headers.get("cache-control")?.match(/max-age=(\d+)/)?.[1] ?? 300,
-  );
-  return {
-    expires: Date.now() + seconds * 1000,
-    values: await response.json() as Record<string, string>,
-  };
-}
-
-async function verifyUser(
+function verifyUser(
   token: string,
   signal: AbortSignal,
 ): Promise<string | null> {
-  if (!projectId) throw new RequestError(503, "auth_not_configured");
-  let kid: string | undefined;
-  try {
-    const header = decodeProtectedHeader(token);
-    if (header.alg !== "RS256" || !header.kid) return null;
-    kid = header.kid;
-  } catch {
-    return null;
-  }
-  if (!certs || certs.expires <= Date.now()) {
-    certRequest ??= fetchCertificates(signal).finally(() => {
-      certRequest = undefined;
-    });
-    certs = await certRequest;
-  }
-  const pem = Object.hasOwn(certs.values, kid) ? certs.values[kid] : undefined;
-  if (!pem) return null;
-
-  try {
-    const { payload } = await jwtVerify(token, await importX509(pem, "RS256"), {
-      algorithms: ["RS256"],
-      issuer: `https://securetoken.google.com/${projectId}`,
-      audience: projectId,
-      requiredClaims: ["exp", "iat", "sub", "auth_time"],
-    });
-    const now = Math.floor(Date.now() / 1000);
-    if (
-      payload.aud !== projectId || !payload.sub || payload.sub.length > 128 ||
-      typeof payload.iat !== "number" || payload.iat > now ||
-      typeof payload.auth_time !== "number" || payload.auth_time > now
-    ) return null;
-    return payload.sub;
-  } catch {
-    return null;
-  }
+  return verifySupabaseUser(token, signal, supabaseUrl, authKey);
 }
 
 async function consumeQuota(

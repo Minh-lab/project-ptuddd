@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_note/core/database/app_database.dart';
+import 'package:smart_note/core/database/note_attachments_dao.dart';
 import 'package:smart_note/core/database/notes_dao.dart';
+import 'package:smart_note/core/di/ocr_note_saver_impl.dart';
 import 'package:smart_note/core/sync/sync_status.dart';
+import 'package:smart_note/core/utils/uuid_format.dart';
 import 'package:smart_note/features/notes/data/datasources/remote/notes_remote_data_source.dart';
 import 'package:smart_note/features/notes/data/models/note_mapper.dart';
 import 'package:smart_note/features/notes/data/repositories/synced_note_repository.dart';
@@ -114,6 +117,44 @@ void main() {
     expect(localNotes.single.title, 'Mới');
     expect(remote.pushed.single.title, 'Mới');
     expect(monitor.status, SyncStatus.synced);
+  });
+
+  test('OCR dùng cùng cache theo tài khoản và đồng bộ ghi chú UUID', () async {
+    await repository.start();
+    final saver = OcrNoteSaverImpl(
+      currentDatabase: () => throw StateError('Dùng cache của repository'),
+      syncedNotes: repository,
+    );
+
+    final noteId = await saver.saveAsNote(
+      title: 'Trang vở',
+      content: 'Nội dung đã sửa',
+      originalImagePath: '/scans/original.jpg',
+      croppedImagePath: '/scans/crop.png',
+      ocrRawText: 'Nội dung OCR',
+    );
+
+    expect(isUuid(noteId), isTrue);
+    expect(remote.store[noteId]?.content, 'Nội dung đã sửa');
+    final attachment = (await NoteAttachmentsDao(database).getByNoteId(noteId))
+        .single;
+    expect(attachment.storagePath, '/scans/original.jpg');
+    expect(attachment.croppedPath, '/scans/crop.png');
+    expect(attachment.ocrText, 'Nội dung OCR');
+  });
+
+  test('lỗi đính kèm hoàn tác ghi chú và không đẩy máy chủ', () async {
+    await repository.start();
+    await expectLater(
+      repository.createNoteWithLocalChanges(
+        buildNote(),
+        writeLocalChanges: (_) async => throw StateError('Lỗi lưu ảnh'),
+      ),
+      throwsStateError,
+    );
+
+    expect(await dao.getAll(), isEmpty);
+    expect(remote.pushed, isEmpty);
   });
 
   test(

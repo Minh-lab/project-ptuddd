@@ -7,8 +7,8 @@ nội dung ghi chú. API key Gemini chỉ nằm trên máy chủ.
 
 - **API key Gemini chỉ nằm ở máy chủ trung gian**, không có trong app, asset hay
   log. App chỉ biết một địa chỉ endpoint.
-- App gửi **Firebase ID token** qua HTTPS. Edge Function xác thực chữ ký RS256,
-  issuer và audience bằng chứng chỉ của Firebase, sau đó dùng UID đã xác thực
+- App gửi **access token phiên Supabase** qua HTTPS. Edge Function kiểm tra phiên
+  qua Supabase Auth, sau đó dùng ID đã xác thực
   để áp dụng giới hạn 10 lượt mỗi giờ theo UTC trong Postgres.
 - Test `test/security/no_api_key_test.dart` quét toàn bộ `lib/` và fail nếu phát
   hiện chuỗi giống khoá Google (`AIza…`), header `x-goog-api-key`, URL
@@ -57,7 +57,7 @@ flutter run --dart-define=AI_SUMMARY_ENDPOINT=mock
 - Không truyền `AI_SUMMARY_ENDPOINT`: màn tóm tắt hiển thị lỗi
   *“Chưa cấu hình máy chủ tóm tắt AI…”* kèm hướng dẫn, không crash.
 - `lib/main_preview.dart` luôn dùng chế độ `mock` để review UI không cần
-  Firebase/mạng.
+  Supabase Auth/mạng.
 - Chế độ `mock` chỉ trích câu đầu và gạch đầu dòng — **không phải AI**, không
   dùng cho bản phát hành.
 
@@ -69,7 +69,7 @@ flutter run --dart-define=AI_SUMMARY_ENDPOINT=mock
 POST {AI_SUMMARY_ENDPOINT}
 Content-Type: application/json; charset=utf-8
 Accept: application/json
-Authorization: Bearer <Firebase ID token>   # có khi đã đăng nhập
+Authorization: Bearer <Supabase session access token>
 ```
 
 ```json
@@ -175,7 +175,7 @@ các yêu cầu ra ngoài sau 12,5 giây. Lỗi hết hạn mức ở máy chủ
 đều trả HTTP 429. Máy chủ giữ UID và bộ đếm, không ghi nội dung ghi chú vào quota.
 
 1. Trên project NoteSmart, chạy [SQL quota](sql/20261127_gioi_han_tom_tat.sql).
-2. Đăng nhập Supabase CLI và đặt `FIREBASE_PROJECT_ID` cùng `GEMINI_API_KEY`
+2. Đăng nhập Supabase CLI và đặt `GEMINI_API_KEY`
    trong Edge Function Secrets. Hàm cũng đọc `GEMINI_KEY` nếu chưa đặt
    `GEMINI_API_KEY`. Nếu dùng tên khác, đặt `GEMINI_SECRET_NAME` thành tên
    secret chứa khóa (ví dụ `gemini` trên NoteSmart). `GEMINI_MODEL` là tùy chọn, mặc định
@@ -184,11 +184,11 @@ các yêu cầu ra ngoài sau 12,5 giây. Lỗi hết hạn mức ở máy chủ
 3. Từ thư mục `nhom03-65ktpm/`, chạy:
 
    ```sh
-   supabase functions deploy summarize-note --project-ref hxzimpvamyzyqdhkxexl
+   supabase functions deploy summarize-note-supabase --project-ref hxzimpvamyzyqdhkxexl
    ```
 
-4. Chạy Flutter với `AI_SUMMARY_ENDPOINT=https://hxzimpvamyzyqdhkxexl.supabase.co/functions/v1/summarize-note`.
-   Kiểm tra ba chế độ tóm tắt và `quiz` bằng tài khoản thử đã đăng nhập Firebase.
+4. Chạy Flutter với `AI_SUMMARY_ENDPOINT=https://hxzimpvamyzyqdhkxexl.supabase.co/functions/v1/summarize-note-supabase`.
+   Kiểm tra ba chế độ tóm tắt và `quiz` bằng tài khoản thử đã đăng nhập Supabase.
    Kiểm tra 429 bằng môi trường thử hoặc test tự động, tránh tiêu hết quota của
    nhóm trên môi trường dùng chung.
 

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../../core/error/failure.dart';
 import '../../domain/entities/scanned_image.dart';
@@ -35,12 +36,11 @@ class ScanRepositoryImpl implements ScanRepository {
         return null;
       }
       final bytes = await file.readAsBytes();
-      final id = DateTime.now().millisecondsSinceEpoch.toString();
+      final id = const Uuid().v4();
       final originalPath = await _persistBytes(
         scanId: id,
         fileName: 'original${_resolveExtension(file.path)}',
         bytes: bytes,
-        fallbackPath: file.path,
       );
 
       return ScannedImage(
@@ -51,6 +51,8 @@ class ScanRepositoryImpl implements ScanRepository {
       );
     } on PlatformException catch (e) {
       throw _mapPlatformException(e, source);
+    } on ScanFailure {
+      rethrow;
     } on Exception catch (e) {
       throw ScanFailure('Không thể tải ảnh: ${e.toString()}');
     }
@@ -61,24 +63,12 @@ class ScanRepositoryImpl implements ScanRepository {
     required ScannedImage image,
     required Uint8List croppedBytes,
   }) async {
-    try {
-      final croppedFileName =
-          'cropped_${DateTime.now().millisecondsSinceEpoch}.png';
-      final croppedPath = await _persistBytes(
-        scanId: image.id,
-        fileName: croppedFileName,
-        bytes: croppedBytes,
-        fallbackPath: '',
-      );
-
-      return image.copyWith(
-        croppedBytes: croppedBytes,
-        croppedPath: croppedPath.isEmpty ? null : croppedPath,
-      );
-    } on Exception {
-      // Nếu không ghi được tệp (ví dụ môi trường test hoặc web), vẫn giữ dữ liệu byte trong bộ nhớ
-      return image.copyWith(croppedBytes: croppedBytes);
-    }
+    final croppedPath = await _persistBytes(
+      scanId: image.id,
+      fileName: 'cropped_${const Uuid().v4()}.png',
+      bytes: croppedBytes,
+    );
+    return image.copyWith(croppedBytes: croppedBytes, croppedPath: croppedPath);
   }
 
   /// Lưu dữ liệu ảnh vào thư mục lưu trữ lâu dài của ứng dụng (`scans/<scanId>/`).
@@ -86,19 +76,18 @@ class ScanRepositoryImpl implements ScanRepository {
     required String scanId,
     required String fileName,
     required Uint8List bytes,
-    required String fallbackPath,
   }) async {
     try {
       final rootDir = await _storageDirectoryProvider();
       final scanDir = Directory(p.join(rootDir.path, 'scans', scanId));
-      if (!await scanDir.exists()) {
-        await scanDir.create(recursive: true);
-      }
+      await scanDir.create(recursive: true);
       final targetPath = p.join(scanDir.path, fileName);
       await File(targetPath).writeAsBytes(bytes, flush: true);
       return targetPath;
     } on Exception {
-      return fallbackPath;
+      throw const ScanFailure(
+        'Không thể lưu ảnh quét trên thiết bị. Hãy kiểm tra dung lượng rồi thử lại.',
+      );
     }
   }
 

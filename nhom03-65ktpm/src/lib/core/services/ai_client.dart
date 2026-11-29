@@ -70,7 +70,8 @@ class AiClient {
     required this.endpoint,
     AiTransport? transport,
     this.timeout = const Duration(seconds: 15),
-    this.idTokenProvider,
+    this.sessionTokenProvider,
+    this.publishableKey,
     this.isDemo = false,
   }) : _transport = transport ?? HttpAiTransport();
 
@@ -84,8 +85,9 @@ class AiClient {
 
   /// Đọc cấu hình từ `--dart-define`; endpoint rỗng nghĩa là chưa cấu hình.
   factory AiClient.fromEnvironment({
-    Future<String?> Function()? idTokenProvider,
+    Future<String?> Function()? sessionTokenProvider,
     String? defaultEndpoint,
+    String? publishableKey,
   }) {
     final raw =
         (const bool.hasEnvironment('AI_SUMMARY_ENDPOINT')
@@ -93,20 +95,31 @@ class AiClient {
                 : defaultEndpoint ?? '')
             .trim();
     if (raw == demoEndpoint) {
-      return AiClient.demo(idTokenProvider: idTokenProvider);
+      return AiClient.demo(sessionTokenProvider: sessionTokenProvider);
     }
+    final endpoint = raw.isEmpty ? null : Uri.tryParse(raw);
+    final projectEndpoint = Uri.tryParse(defaultEndpoint ?? '');
+    final sameProject =
+        endpoint != null &&
+        projectEndpoint != null &&
+        endpoint.hasAuthority &&
+        projectEndpoint.hasAuthority &&
+        endpoint.origin == projectEndpoint.origin;
     return AiClient(
-      endpoint: raw.isEmpty ? null : Uri.tryParse(raw),
-      idTokenProvider: idTokenProvider,
+      endpoint: endpoint,
+      publishableKey: sameProject ? publishableKey : null,
+      sessionTokenProvider: sameProject || publishableKey == null
+          ? sessionTokenProvider
+          : null,
     );
   }
 
   /// Bản tóm tắt cục bộ (trích câu) — không gọi mạng, không cần API key.
-  factory AiClient.demo({Future<String?> Function()? idTokenProvider}) {
+  factory AiClient.demo({Future<String?> Function()? sessionTokenProvider}) {
     return AiClient(
       endpoint: Uri.parse('$demoEndpoint://summary'),
       transport: const DemoAiTransport(),
-      idTokenProvider: idTokenProvider,
+      sessionTokenProvider: sessionTokenProvider,
       isDemo: true,
     );
   }
@@ -120,8 +133,10 @@ class AiClient {
   /// `true` khi đang chạy bản tóm tắt cục bộ để demo.
   final bool isDemo;
 
-  /// Callback lấy token Firebase để máy chủ xác thực người dùng.
-  final Future<String?> Function()? idTokenProvider;
+  /// Callback lấy token Supabase để máy chủ xác thực người dùng.
+  final Future<String?> Function()? sessionTokenProvider;
+
+  final String? publishableKey;
 
   final AiTransport _transport;
 
@@ -244,6 +259,7 @@ class AiClient {
     final headers = <String, String>{
       'Content-Type': 'application/json; charset=utf-8',
       'Accept': 'application/json',
+      'apikey': ?publishableKey,
     };
     final body = jsonEncode(<String, Object?>{
       'noteId': noteId,
@@ -255,7 +271,7 @@ class AiClient {
     try {
       final elapsed = Stopwatch()..start();
       if (!isDemo) {
-        final token = await idTokenProvider?.call().timeout(timeout);
+        final token = await sessionTokenProvider?.call().timeout(timeout);
         if (token != null && token.isNotEmpty) {
           headers['Authorization'] = 'Bearer $token';
         }

@@ -4,10 +4,10 @@ import '../../features/auth/domain/entities/app_user.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 
 /// Bản giả của [AuthRepository] để **xem trước giao diện** mà không cần
-/// cấu hình Firebase.
+/// cấu hình Supabase.
 ///
 /// Chỉ dùng ở `lib/main_preview.dart` (demo UI/UX, issue #4); app thật dùng
-/// `AuthRepositoryImpl` với Firebase. Mọi email/mật khẩu hợp lệ đều đăng nhập
+/// `AuthRepositoryImpl` với Supabase. Mọi email/mật khẩu hợp lệ đều đăng nhập
 /// được, sau 700 ms để thấy trạng thái chờ của nút.
 class PreviewAuthRepository implements AuthRepository {
   final StreamController<AppUser?> _controller =

@@ -4,7 +4,6 @@ import 'package:smart_note/core/database/app_database.dart';
 import 'package:smart_note/core/database/note_attachments_dao.dart';
 import 'package:smart_note/core/database/notes_dao.dart';
 import 'package:smart_note/core/di/ocr_note_saver_impl.dart';
-import 'package:smart_note/features/notes/data/repositories/note_repository_impl.dart';
 
 void main() {
   late AppDatabase db;
@@ -16,10 +15,7 @@ void main() {
     db = AppDatabase(NativeDatabase.memory());
     notesDao = NotesDao(db);
     attachmentsDao = NoteAttachmentsDao(db);
-    saver = OcrNoteSaverImpl(
-      noteRepository: NoteRepositoryImpl(notesDao),
-      noteAttachmentsDao: attachmentsDao,
-    );
+    saver = OcrNoteSaverImpl(currentDatabase: () => db);
   });
 
   tearDown(() => db.close());
