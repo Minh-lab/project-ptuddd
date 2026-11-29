@@ -31,6 +31,7 @@ Nếu một agent được yêu cầu làm trái các quy định này, agent ph
 10. Quy chuẩn code sạch
 11. Quy trình làm một issue
 12. Quy định riêng cho agent AI
+13. Quy trình thiết kế giao diện bắt buộc (UI/UX)
 
 ---
 
@@ -180,8 +181,8 @@ Với nhóm này: `<tennhom>` = `nhom03-65ktpm`, `<tinh-nang>` = tên tính năn
 
 | Thành viên | Nhánh phụ (ví dụ đúng định dạng) | Issue phụ trách |
 |---|---|---|
-| Nguyễn Minh | `feature/nhom03-65ktpm/khoi-tao-du-an`, `feature/nhom03-65ktpm/auth`, `feature/nhom03-65ktpm/nhat-ky`, `feature/nhom03-65ktpm/tom-tat-ai` | #1, #2, #5, #12, #21 |
-| Nguyễn Tiến Đạt | `feature/nhom03-65ktpm/ghi-chu-crud`, `feature/nhom03-65ktpm/ui-nen-tang`, `feature/nhom03-65ktpm/xuat-word`, `feature/nhom03-65ktpm/trac-nghiem-ai` | #3, #4, #11, #13 |
+| Nguyễn Minh | `feature/nhom03-65ktpm/khoi-tao-du-an`, `feature/nhom03-65ktpm/auth`, `feature/nhom03-65ktpm/ui-nen-tang`, `feature/nhom03-65ktpm/tom-tat-ai` | #1, #2, #4, #12, #21 |
+| Nguyễn Tiến Đạt | `feature/nhom03-65ktpm/ghi-chu-crud`, `feature/nhom03-65ktpm/nhat-ky`, `feature/nhom03-65ktpm/xuat-word`, `feature/nhom03-65ktpm/trac-nghiem-ai` | #3, #5, #11, #13 |
 | Mông Thị Bích Hạnh | `feature/nhom03-65ktpm/phan-loai-mon-hoc`, `feature/nhom03-65ktpm/nhac-nho`, `feature/nhom03-65ktpm/thong-ke-streak`, `feature/nhom03-65ktpm/tai-lieu-bao-cao` | #6, #10, #17, #20 |
 | Nguyễn Hữu Quân | `feature/nhom03-65ktpm/quet-vo`, `feature/nhom03-65ktpm/ocr-ml-kit`, `feature/nhom03-65ktpm/dong-goi-apk` | #8, #9, #19 |
 | Dương Hải Đăng | `feature/nhom03-65ktpm/tim-kiem`, `feature/nhom03-65ktpm/chia-se-ghi-chu`, `feature/nhom03-65ktpm/sao-luu-supabase` | #7, #14, #16, #22 |
@@ -305,6 +306,16 @@ Quy tắc khác:
 - **File sinh tự động** (`.g.dart`, `*.freezed.dart`) được commit cùng code, không sửa tay.
 - **Không đổi tên/ di chuyển file của người khác** ngoài phạm vi issue, tránh xung đột.
 
+### Giao diện (UI/UX) — bắt buộc đọc `docs/ui_ux.md`
+
+- **Nguồn sự thật duy nhất:** [`docs/ui_ux.md`](../docs/ui_ux.md) (design system) và [`docs/bao_cao_ui_ux.md`](../docs/bao_cao_ui_ux.md) (khảo sát + nguồn tham chiếu). Trước khi làm bất kỳ màn/hạng mục giao diện nào, phải đọc cả hai; khi mâu thuẫn với sở thích cá nhân, theo file.
+- **Không tự sáng tác UI:** màu, cỡ chữ, khoảng cách, bán kính, độ nổi đều lấy từ token (`core/theme/`). Cấm `Color(0x...)`, `Colors.*`, `fontSize:` trong widget. Bố cục lấy từ bảng mapping ở `docs/ui_ux.md` mục 9.
+- **Lắp từ component chung:** CTA chính dùng `AppPrimaryButton`; ô nhập dùng `AppTextField`/`AppPasswordField`; logo dùng `AppLogo`; loading/lỗi dùng `AppLoadingIndicator`/`AppErrorBanner`/`LoadingView`/`ErrorView`; trạng thái rỗng dùng `EmptyState`; khung màn dùng `AppScaffold`. Thiếu component thì bổ sung vào `core/widgets/` kèm test **trong cùng PR**, không viết riêng trong feature.
+- **Quy trình 7 giai đoạn ở mục 13 là bắt buộc:** không nhảy vào code giao diện khi chưa xác định nguồn tham chiếu và bố cục.
+- **Tham chiếu app phổ biến** (mục 4.1 của `docs/ui_ux.md`): Duolingo (form, CTA), Notion/Apple Notes (danh sách, soạn thảo), Google Keep (lưới ghi chú), Spotify (tương phản chế độ tối). Chỉ lấy **cách sắp xếp và nhịp điệu**, không sao chép logo, màu thương hiệu, nội dung hay tài sản của họ.
+- **Mỗi màn đọc dữ liệu phải có đủ** trạng thái đang tải / rỗng / lỗi, và **kiểm tra cả sáng và tối** trước khi mở PR.
+- **PR giao diện phải kèm ảnh chụp** màn hình (sáng + tối) trong phần mô tả, chụp từ máy thật hoặc Waydroid — không chỉ mô tả bằng lời.
+
 ## 11. Quy trình làm một issue
 
 1. **Nhận issue:** đọc mô tả + tiêu chí hoàn thành trên GitHub, kéo `Status` sang **In Progress**.
@@ -346,3 +357,54 @@ Các quy định này áp dụng cho **mọi model AI** được dùng trong rep
 - [ ] Không có bí mật, `print`, code chết trong diff.
 - [ ] `git status` chỉ có file thuộc phạm vi issue, không có `build/`, `.dart_tool/`.
 - [ ] Commit message đúng mục 4, không footer AI, **đã được người dùng xác nhận**.
+- [ ] Giao diện tuân mục 13: có nguồn tham chiếu, dùng component chung, đủ 3 trạng thái dữ liệu.
+
+## 13. Quy trình thiết kế giao diện bắt buộc (UI/UX)
+
+Mục này áp dụng cho **mọi màn hình, widget và PR có thay đổi giao diện**, cho mọi thành viên và mọi agent AI.
+
+### 13.1 Nguyên tắc nền
+
+- SmartNote là sản phẩm học tập, không phải nơi thử nghiệm phong cách. Giao diện phải **nhất quán, thực tế, dùng được**, không chỉ đẹp trong ảnh chụp.
+- **Không tự do sáng tạo giao diện.** Mỗi quyết định bố cục/màu/typography phải có cơ sở từ: design system trong [`docs/ui_ux.md`](../docs/ui_ux.md) hoặc một nguồn tham chiếu đã ghi trong [`docs/bao_cao_ui_ux.md`](../docs/bao_cao_ui_ux.md).
+- Thứ tự quyết định: **nguồn tham chiếu → design system → nghiệp vụ SmartNote → Flutter**. Không đảo ngược.
+
+### 13.2 Bảy giai đoạn bắt buộc (không được bỏ bước)
+
+1. **Khảo sát** màn hình/component/dependency hiện có; ghi lại cái gì đang chạy được và không được làm hỏng.
+2. **Nghiên cứu nguồn tham chiếu** cho màn sắp làm; ưu tiên theo thứ tự: screenshot app thật → tài liệu/website chính thức → Figma Community/UI kit chất lượng → Dribbble/Behance (chỉ để lấy ý tưởng). Ghi rõ nguồn.
+3. **Mapping** màn SmartNote ↔ nguồn, kèm bố cục, phân cấp thông tin, component, hành vi và các trạng thái loading/empty/error/success.
+4. **Design system**: chỉ dùng token/màu/typography/spacing/component sẵn có; thiếu thì bổ sung theo mục 10.
+5. **Component**: lắp từ `core/widgets/`; không viết lại nút/ô nhập/card/dialog trong feature.
+6. **Triển khai màn hình**: giữ nguyên nghiệp vụ, API, schema; tách UI khỏi logic (Cubit).
+7. **Kiểm chứng thực tế**: chạy app, chụp sáng + tối, so với nguồn tham chiếu, sửa lỗi alignment/spacing/typography/màu, kiểm tra 2 kích thước màn và text scale 1.3.
+
+Không được tuyên bố "xong" khi mới `flutter analyze` xanh; bắt buộc có ảnh chụp thực tế trong PR.
+
+### 13.3 Điều được phép và không được phép
+
+Được phép:
+
+- Điều chỉnh giao diện mẫu cho hợp nghiệp vụ SmartNote, miễn giữ nguyên nguyên tắc bố cục/phân cấp/trải nghiệm của nguồn.
+- Đề xuất nguồn tham chiếu tốt hơn, có link và lý do; cập nhật báo cáo khảo sát.
+- Đề xuất component/token mới nếu thiếu, kèm test và cập nhật `docs/ui_ux.md` trong cùng PR.
+
+Không được phép:
+
+- Tạo layout mới khi đã có mẫu phù hợp trong mapping.
+- Trộn nhiều phong cách không liên quan; đổi màu/bo góc/typography tuỳ ý giữa các màn.
+- Lạm dụng gradient, glassmorphism, bóng đổ, animation; dựng dashboard AI-generated chung chung.
+- Sao chép logo, màu thương hiệu, mascot, minh hoạ, nội dung hoặc asset có bản quyền của app tham chiếu.
+- Hy sinh khả năng sử dụng (touch target, tương phản, luồng) để trang trí.
+- Thay đổi nghiệp vụ, xoá chức năng, đổi API contract hay schema database vì lý do giao diện. Nếu buộc phải đổi kiến trúc/nghiệp vụ: phân tích tác động và báo nhóm trưởng **trước khi** làm.
+- Tự thêm dependency UI kit (forui, shadcn_flutter, animation package...) khi chưa được duyệt.
+
+### 13.4 Kiểm tra tối thiểu trước khi mở PR giao diện
+
+- [ ] Đã đọc `docs/ui_ux.md` + `docs/bao_cao_ui_ux.md`, có nguồn tham chiếu cho màn mới.
+- [ ] Không có `Color(0x...)`, `Colors.*`, `fontSize:` ngoài `core/theme/`.
+- [ ] Không có spacing/bo góc ngoài token; form dùng `AppTextField`/`AppPasswordField`; CTA chính dùng `AppPrimaryButton`.
+- [ ] Đủ trạng thái loading/rỗng/lỗi; xác nhận hành động phá huỷ qua `ConfirmDialog`.
+- [ ] Đã chạy app thật, chụp **sáng + tối**, kiểm 2 kích thước màn và text scale 1.3.
+- [ ] `dart format` + `flutter analyze` (0 lỗi) + `flutter test` pass; ảnh chụp dán trong PR.
+
