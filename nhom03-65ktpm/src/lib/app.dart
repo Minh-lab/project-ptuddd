@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/di/app_dependencies.dart';
 import 'core/theme/app_theme.dart';
@@ -30,11 +31,14 @@ class _SmartNoteAppState extends State<SmartNoteApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<Uri>? _linkSubscription;
   String? _activeShare;
-  ThemeMode _themeMode = ThemeMode.light;
+  static const _themeKey = 'smartnote.themeMode';
+  ThemeMode _themeMode = ThemeMode.system;
+  bool _themeChosen = false;
 
   @override
   void initState() {
     super.initState();
+    unawaited(_restoreTheme());
     _linkSubscription = widget.linkStream?.listen(_openShare);
     final initialLink = widget.initialLink;
     if (initialLink != null) _openShare(initialLink);
@@ -70,12 +74,32 @@ class _SmartNoteAppState extends State<SmartNoteApp> {
     super.dispose();
   }
 
-  void _toggleTheme() {
-    setState(() {
-      _themeMode = _themeMode == ThemeMode.dark
-          ? ThemeMode.light
-          : ThemeMode.dark;
-    });
+  Future<void> _restoreTheme() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final stored = preferences.getString(_themeKey);
+      if (!mounted || _themeChosen || stored == null) return;
+      final mode = ThemeMode.values.firstWhere(
+        (mode) => mode.name == stored,
+        orElse: () => ThemeMode.system,
+      );
+      if (mode != _themeMode) setState(() => _themeMode = mode);
+    } on Exception {
+      // Chế độ hệ thống vẫn hoạt động khi không đọc được tuỳ chọn trên máy.
+      return;
+    }
+  }
+
+  Future<void> _chooseTheme(ThemeMode mode) async {
+    _themeChosen = true;
+    setState(() => _themeMode = mode);
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(_themeKey, mode.name);
+    } on Exception {
+      // Giữ lựa chọn trong phiên nếu thiết bị không ghi được tuỳ chọn.
+      return;
+    }
   }
 
   @override
@@ -95,7 +119,8 @@ class _SmartNoteAppState extends State<SmartNoteApp> {
         themeMode: _themeMode,
         home: AuthGate(
           dependencies: widget.dependencies,
-          onThemeChanged: _toggleTheme,
+          themeMode: _themeMode,
+          onThemeSelected: _chooseTheme,
         ),
       ),
     );

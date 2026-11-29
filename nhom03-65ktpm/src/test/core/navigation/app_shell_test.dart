@@ -50,12 +50,14 @@ void main() {
 
     final Finder outerBar = find.byType(BottomAppBar);
     expect(outerBar, findsOneWidget);
-    final scanButton = find.widgetWithIcon(
-      FloatingActionButton,
-      Icons.document_scanner_outlined,
-    );
+    final scanButton = find.text('Quét vở');
+    final createButton = find.byTooltip('Tạo ghi chú');
     expect(scanButton, findsOneWidget);
-    expect(tester.getCenter(scanButton).dx, tester.getCenter(outerBar).dx);
+    expect(createButton, findsOneWidget);
+    expect(
+      tester.getCenter(createButton).dx,
+      greaterThan(tester.getCenter(outerBar).dx),
+    );
     for (final String label in <String>[
       'Ghi chú',
       'Nhật ký',
@@ -118,13 +120,15 @@ void main() {
   });
 
   testWidgets(
-    'Tab Cài đặt cũng là màn giữ chỗ, quay lại Ghi chú vẫn giữ dữ liệu',
+    'Tab Cài đặt có tuỳ chọn giao diện, quay lại Ghi chú vẫn giữ dữ liệu',
     (WidgetTester tester) async {
       await pumpShell(tester);
 
       await tester.tap(find.text('Cài đặt').last);
       await tester.pumpAndSettle();
       expect(tester.widget<IndexedStack>(find.byType(IndexedStack)).index, 3);
+      expect(find.text('Theo hệ thống'), findsOneWidget);
+      expect(find.text('Đang lưu trên thiết bị'), findsOneWidget);
 
       // Nhãn trên NotesDock nằm sau các trang trong cây widget, nên `.last`
       // là nhãn tab cần bấm.

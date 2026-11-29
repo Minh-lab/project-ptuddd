@@ -83,9 +83,7 @@ void main() {
     try {
       await tester.pumpWidget(SmartNoteApp(dependencies: dependencies));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Tài khoản'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Ghi chú được chia sẻ'));
+      await tester.tap(find.text('Hộp thư'));
       await tester.pumpAndSettle();
 
       expect(find.text('Bản chụp ghi chú'), findsOneWidget);

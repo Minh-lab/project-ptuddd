@@ -1,10 +1,12 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_note/app.dart';
 import 'package:smart_note/core/di/app_dependencies.dart';
 import 'package:smart_note/core/error/failure.dart';
 import 'package:smart_note/features/auth/domain/entities/app_user.dart';
+import 'package:smart_note/features/settings/presentation/pages/settings_page.dart';
 
 import '../../../support/fake_auth_repository.dart';
 
@@ -191,6 +193,44 @@ void main() {
     await disposeApp(tester);
   });
 
+  testWidgets('Đổi nhanh giao diện và giữ lựa chọn khi mở lại app', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'smartnote.themeMode': 'system'});
+    addTearDown(() => SharedPreferences.setMockInitialValues({}));
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await dependencies.dispose();
+    await authRepository.dispose();
+    authRepository = FakeAuthRepository(
+      initialUser: const AppUser(id: 'theme-user', email: 'minh@example.com'),
+    );
+    dependencies = AppDependencies.create(
+      executor: NativeDatabase.memory(),
+      authRepository: authRepository,
+    );
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Chuyển sang giao diện tối'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await pumpApp(tester);
+    expect(find.byTooltip('Chuyển sang giao diện sáng'), findsOneWidget);
+    await tester.tap(find.text('Cài đặt').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Theo hệ thống'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.system,
+    );
+    await disposeApp(tester);
+  });
+
   testWidgets('Xác nhận đăng xuất thì quay về màn đăng nhập', (
     WidgetTester tester,
   ) async {
@@ -205,11 +245,19 @@ void main() {
     );
     await pumpApp(tester);
 
-    await tester.tap(find.byTooltip('Bộ lọc và công cụ'));
+    await tester.tap(find.text('Cài đặt').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Tài khoản'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Đăng xuất'));
+    await tester.scrollUntilVisible(
+      find.text('Đăng xuất'),
+      160,
+      scrollable: find
+          .descendant(
+            of: find.byType(SettingsPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('Đăng xuất'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Đăng xuất'));
     await tester.pumpAndSettle();

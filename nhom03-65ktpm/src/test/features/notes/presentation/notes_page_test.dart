@@ -103,8 +103,8 @@ void main() {
     expect(find.widgetWithText(ChoiceChip, 'Tất cả'), findsOneWidget);
     await tester.tap(find.byTooltip('Bộ lọc và công cụ'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ChoiceChip, 'Tất cả'), findsNothing);
-    await tester.tap(find.byTooltip('Bộ lọc và công cụ'));
+    expect(find.text('Trắc nghiệm AI'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ChoiceChip, 'Toán'), findsOneWidget);
     expect(find.byType(NoteCard), findsNWidgets(2));
@@ -154,7 +154,9 @@ void main() {
   testWidgets('Ôn tập từ ghi chú và lật thẻ để xem nội dung', (tester) async {
     await pumpPage(tester);
     expect(find.text('AI Quiz'), findsOneWidget);
-    await tester.tap(find.text('Ôn tập /\nFlashcard'));
+    await tester.tap(find.byTooltip('Bộ lọc và công cụ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ôn tập / Flashcard'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Giải tích – Chương 3').last);
     await tester.pumpAndSettle();
@@ -163,6 +165,15 @@ void main() {
     await tester.tap(find.text('Lật để xem nội dung'));
     await tester.pumpAndSettle();
     expect(find.text('Đạo hàm và tích phân.'), findsOneWidget);
+    await disposePage(tester);
+  });
+
+  testWidgets('Tạo ghi chú mở trình soạn bằng một lần bấm', (tester) async {
+    await pumpPage(tester);
+    await tester.tap(find.byTooltip('Tạo ghi chú'));
+    await tester.pumpAndSettle();
+    expect(find.text('Soạn ghi chú'), findsOneWidget);
+    expect(find.text('Bản nháp'), findsOneWidget);
     await disposePage(tester);
   });
 

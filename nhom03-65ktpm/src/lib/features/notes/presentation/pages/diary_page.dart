@@ -62,6 +62,7 @@ class _DiaryPageState extends State<DiaryPage> {
         builder: (_) => NoteEditorPage(
           cubit: context.read<NotesCubit>(),
           note: note,
+          dependencies: widget.dependencies,
           summaryRepository: widget.dependencies.summaryRepository,
           isSummaryDemo: widget.dependencies.aiClient.isDemo,
         ),

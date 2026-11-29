@@ -234,35 +234,38 @@ abstract final class NotesColors {
   static const blue700 = Color(0xFF1D4ED8);
 
   static Color accent(Brightness brightness) =>
-      brightness == Brightness.dark ? purpleBright : cobalt;
+      brightness == Brightness.dark ? cobaltLight : cobalt;
 
   static Color chipText(Brightness brightness) =>
       brightness == Brightness.dark ? text : slate700;
 
   static Color selectedChip(Brightness brightness) =>
-      brightness == Brightness.dark ? purple : slate900;
+      brightness == Brightness.dark ? cobalt : slate900;
 
-  static const background = Color(0xFF0F0F17);
-  static const surface = Color(0xFF1B1B28);
-  static const nav = Color(0xFF161622);
-  static const border = Color(0xFF2B2B3D);
-  static const navBorder = Color(0xFF2A2A3D);
-  static const purple = Color(0xFF6D28D9);
-  static const purpleBright = Color(0xFF7C3AED);
-  static const text = Color(0xFFF3F4F6);
-  static const muted = Color(0xFF9CA3AF);
+  static const background = Color(0xFF0F172A);
+  static const surface = Color(0xFF1E293B);
+  static const nav = Color(0xFF1E293B);
+  static const border = Color(0xFF334155);
+  static const navBorder = Color(0xFF334155);
+  static const cobaltLight = Color(0xFF3B82F6);
+  static const text = Color(0xFFF8FAFC);
+  static const muted = Color(0xFF94A3B8);
   static const cardText = Color(0xFFE5E7EB);
   static const cardDate = Color(0xFFD1D5DB);
-  static const action = Color(0xFF1E1B2E);
-  static const actionBorder = Color(0xFF322C4A);
+  static const action = Color(0xFF1E293B);
+  static const actionBorder = Color(0xFF334155);
   static const actionIcons = [
-    Color(0xFFC4B5FD),
+    Color(0xFFBFDBFE),
     Color(0xFFA7F3D0),
     Color(0xFFFDE68A),
   ];
   static const lightActionIcons = [cobalt, slate600, cobalt];
-  static const physicsGradient = [Color(0xFFE08600), Color(0xFFD97706)];
-  static const physicsInk = Color(0xFF261705);
+  static const savedLight = Color(0xFF059669);
+  static const savedLightSurface = Color(0xFFECFDF5);
+  static const savedDark = Color(0xFF34D399);
+  static const savedDarkSurface = Color(0xFF064E3B);
+  static const logoutLight = Color(0xFFDC2626);
+  static const logoutDark = Color(0xFFF87171);
   static const quizBadge = Color(0x47000000);
 
   static Color navigation(Brightness brightness) =>
@@ -274,38 +277,38 @@ enum NotesTopic {
   math(
     'Toán',
     Icons.functions,
-    0xFF3B265E,
-    0xFF2B213F,
-    0xFFC4B5FD,
+    0xFF2563EB,
+    0xFF223A67,
+    0xFFBFDBFE,
     0xFF2563EB,
     0xFFBFDBFE,
   ),
   physics(
     'Vật lý',
     Icons.bolt,
-    0xFFD97706,
-    0xFF5C3B14,
-    0xFFFDE68A,
+    0xFF2D1F14,
+    0xFF5C3A1E,
+    0xFFFBBF24,
     0xFFFED7AA,
     0xFFC2410C,
   ),
   english(
     'Tiếng Anh',
     Icons.translate,
-    0xFF353766,
-    0xFF4D4119,
+    0xFF1E293B,
+    0xFF334155,
     0xFFE2E8F0,
-    0xFFE0F2FE,
-    0xFF0369A1,
+    0xFFF1F5F9,
+    0xFF475569,
   ),
   biology(
     'Sinh học',
     Icons.spa_outlined,
-    0xFF214D3B,
-    0xFF1E3F31,
-    0xFFA7F3D0,
-    0xFFCCFBF1,
-    0xFF0F766E,
+    0xFF112A38,
+    0xFF1E4960,
+    0xFF38BDF8,
+    0xFFE0F2FE,
+    0xFF0369A1,
   ),
   history(
     'Lịch sử',
@@ -328,8 +331,8 @@ enum NotesTopic {
   other(
     'Ghi chú',
     Icons.description_outlined,
-    0xFF28283E,
-    0xFF28283E,
+    0xFF1E293B,
+    0xFF1E293B,
     0xFFD1D5DB,
     0xFFF1F5F9,
     0xFF475569,
@@ -366,5 +369,15 @@ enum NotesTopic {
 
   Color card(bool dark) => Color(dark ? _card : _light);
   Color chip(bool dark) => dark ? Color(_chip) : NotesColors.slate200;
+  Color borderColor(bool dark) => dark
+      ? switch (this) {
+          physics => const Color(0xFF5C3A1E),
+          biology => const Color(0xFF1E4960),
+          math => NotesColors.cobalt,
+          _ => NotesColors.border,
+        }
+      : this == math || this == physics
+      ? card(false)
+      : NotesColors.slate200;
   Color labelColor(bool dark) => Color(dark ? _ink : _lightInk);
 }

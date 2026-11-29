@@ -38,22 +38,14 @@ class NoteCard extends StatelessWidget {
         ? NotesTopic.diary.label
         : NotesTopic.other.label;
     final topic = NotesTopic.fromLabel(label);
-    final orange = dark && topic == NotesTopic.physics;
-    final cobalt = !dark && topic == NotesTopic.math;
-    final titleColor = switch ((orange, cobalt)) {
-      (true, _) => NotesColors.physicsInk,
-      (_, true) => NotesColors.white,
-      _ => scheme.onSurface,
-    };
-    final labelColor = orange ? titleColor : topic.labelColor(dark);
+    final cobalt = topic == NotesTopic.math;
+    final titleColor = cobalt ? NotesColors.white : scheme.onSurface;
+    final labelColor = cobalt ? NotesColors.white : topic.labelColor(dark);
     final preview = note.content.trim().replaceAll(RegExp(r'\s+'), ' ');
-    final previewColor = switch ((dark, orange, cobalt)) {
-      (true, false, _) => NotesColors.cardText,
-      (_, true, _) => titleColor,
-      (_, _, true) => NotesColors.blue50,
-      _ => NotesColors.slate700,
-    };
-    final dateColor = dark && !orange ? NotesColors.cardDate : previewColor;
+    final previewColor = cobalt
+        ? NotesColors.blue50
+        : (dark ? NotesColors.cardText : NotesColors.slate700);
+    final dateColor = dark && !cobalt ? NotesColors.cardDate : previewColor;
 
     return Card.filled(
       margin: EdgeInsets.zero,
@@ -64,87 +56,79 @@ class NoteCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(NotesLayout.cardRadius),
         side: selected
             ? BorderSide(color: labelColor, width: 2)
-            : BorderSide.none,
+            : BorderSide(color: topic.borderColor(dark)),
       ),
-      child: Ink(
-        decoration: orange
-            ? const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: NotesColors.physicsGradient,
-                ),
-              )
-            : null,
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Padding(
-            padding: const EdgeInsets.all(NotesLayout.cardPadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: compact ? MainAxisSize.max : MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        compact
-                            ? label
-                            : (note.isDiary
-                                  ? NotesTopic.diary.label
-                                  : NotesTopic.other.label),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: labelColor,
-                        ),
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Padding(
+          padding: const EdgeInsets.all(NotesLayout.cardPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: compact ? MainAxisSize.max : MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      compact
+                          ? label
+                          : (note.isDiary
+                                ? NotesTopic.diary.label
+                                : NotesTopic.other.label),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: labelColor,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Icon(
-                      selected ? Icons.check_circle : topic.icon,
-                      size: 18,
-                      color: labelColor,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: NotesLayout.cardTitleTop),
-                _searchText(
-                  note.displayTitle,
-                  scheme,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: titleColor,
                   ),
-                ),
-                if (preview.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  _searchText(
-                    preview,
-                    scheme,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: previewColor,
-                    ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Icon(
+                    selected ? Icons.check_circle : topic.icon,
+                    size: 18,
+                    color: labelColor,
                   ),
                 ],
-                if (compact)
-                  const Spacer()
-                else
-                  const SizedBox(height: AppSpacing.md),
-                Row(
+              ),
+              const SizedBox(height: NotesLayout.cardTitleTop),
+              _searchText(
+                note.displayTitle,
+                scheme,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(color: titleColor),
+              ),
+              if (preview.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                _searchText(
+                  preview,
+                  scheme,
+                  maxLines: compact ? 2 : 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: previewColor,
+                  ),
+                ),
+              ],
+              if (compact)
+                const Spacer()
+              else
+                const SizedBox(height: AppSpacing.md),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
                   children: [
-                    Expanded(
-                      child: Text(
-                        _updatedAt,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: dateColor,
-                        ),
+                    Text(
+                      _updatedAt,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: dateColor,
                       ),
                     ),
                     if (hasQuiz)
@@ -174,19 +158,19 @@ class NoteCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                if (!compact && tags.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.xs,
-                    children: tags
-                        .take(3)
-                        .map((tag) => TagChip(label: tag))
-                        .toList(),
-                  ),
-                ],
+              ),
+              if (!compact && tags.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: tags
+                      .take(3)
+                      .map((tag) => TagChip(label: tag))
+                      .toList(),
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ),

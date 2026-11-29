@@ -72,6 +72,9 @@ abstract final class AppSizes {
   /// Chiều rộng tối đa của khối form trên tablet/web.
   static const double formMaxWidth = 440;
 
+  static const double readingMaxWidth = 760;
+  static const double settingsMaxWidth = 680;
+
   /// Chiều cao hero thương hiệu ở màn đăng nhập.
   static const double authHeroHeight = 150;
 }
@@ -82,7 +85,7 @@ abstract final class NotesLayout {
   static const double gap = 12;
   static const double cardPadding = 14;
   static const double cardRadius = 18;
-  static const double searchRadius = 24;
+  static const double searchRadius = 16;
   static const double searchHeight = 48;
   static const double createSize = 44;
   static const double avatarSize = 40;
@@ -102,6 +105,6 @@ abstract final class NotesLayout {
   static const double scanSize = 60;
   static const double scanRing = 4;
   static const double bottomPadding = 100;
-  static const double gridAspectRatio = .85;
-  static const double minTileHeight = 192;
+  static const double gridAspectRatio = 1.05;
+  static const double minTileHeight = 158;
 }

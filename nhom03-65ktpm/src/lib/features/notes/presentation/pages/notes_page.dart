@@ -13,8 +13,7 @@ import '../../../../core/widgets/app_search_bar.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/widgets/loading_view.dart';
-import '../../../../core/widgets/notes_quick_action.dart';
-import '../../../backup/presentation/pages/backup_restore_page.dart';
+import '../../../scan/presentation/pages/scan_page.dart';
 import '../../../summary/presentation/pages/summary_page.dart';
 import '../../domain/entities/note.dart';
 import '../../domain/services/note_search.dart';
@@ -33,17 +32,13 @@ import 'shared_notes_page.dart';
 class NotesPage extends StatefulWidget {
   const NotesPage({
     required this.dependencies,
-    this.accountName,
-    this.accountEmail,
-    this.onThemeChanged,
+    this.onThemeSelected,
     this.actions = const <Widget>[],
     super.key,
   });
 
   final AppDependencies dependencies;
-  final String? accountName;
-  final String? accountEmail;
-  final VoidCallback? onThemeChanged;
+  final ValueChanged<ThemeMode>? onThemeSelected;
 
   /// Widget hành động trong vùng bộ lọc và công cụ, do nơi điều hướng truyền vào (ví dụ nút
   /// đăng xuất). Nhờ vậy feature notes không phải import feature auth.
@@ -56,7 +51,6 @@ class NotesPage extends StatefulWidget {
 class _NotesPageState extends State<NotesPage> {
   final Set<String> _selectedIds = <String>{};
   bool _isGrid = true;
-  bool _showTopics = true;
   late final Stream<Set<String>> _completedQuizIds = widget.dependencies
       .watchCompletedQuizNoteIds();
   String _query = '';
@@ -160,6 +154,21 @@ class _NotesPageState extends State<NotesPage> {
               .toList();
           final filtered = _filter(notes);
           return Scaffold(
+            floatingActionButton:
+                _selectionMode || MediaQuery.viewInsetsOf(context).bottom > 0
+                ? null
+                : FloatingActionButton.extended(
+                    heroTag: null,
+                    tooltip: 'Tạo ghi chú',
+                    backgroundColor: NotesColors.cobalt,
+                    foregroundColor: Colors.white,
+                    onPressed: () => _openEditor(cubit),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Ghi chú'),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
             body: SafeArea(
               bottom: false,
               child: CustomScrollView(
@@ -258,19 +267,36 @@ class _NotesPageState extends State<NotesPage> {
                 onPressed: () => setState(_selectedIds.clear),
               ),
             ] else ...[
-              _accountAvatar(context),
-              const SizedBox(width: NotesLayout.actionGap),
-              IconButton.filled(
-                tooltip: 'Tạo ghi chú',
-                style: IconButton.styleFrom(
-                  fixedSize: const Size.square(NotesLayout.createSize),
-                  minimumSize: const Size.square(NotesLayout.createSize),
-                  backgroundColor: colors.primary,
-                  foregroundColor: colors.onPrimary,
+              if (widget.onThemeSelected != null)
+                IconButton.outlined(
+                  style: IconButton.styleFrom(
+                    side: BorderSide(color: colors.outlineVariant),
+                  ),
+                  isSelected: theme.brightness == Brightness.dark,
+                  tooltip: theme.brightness == Brightness.dark
+                      ? 'Chuyển sang giao diện sáng'
+                      : 'Chuyển sang giao diện tối',
+                  onPressed: () => widget.onThemeSelected!(
+                    theme.brightness == Brightness.dark
+                        ? ThemeMode.light
+                        : ThemeMode.dark,
+                  ),
+                  icon: const Icon(Icons.dark_mode_outlined, size: 20),
+                  selectedIcon: const Icon(Icons.light_mode_outlined, size: 20),
                 ),
-                onPressed: () => _showCreateSheet(context, cubit),
-                icon: const Icon(Icons.add, size: 24),
-              ),
+              if (shareRepository != null && userId != null) ...[
+                const SizedBox(width: 5),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    textStyle: theme.textTheme.labelMedium,
+                  ),
+                  onPressed: () => _openInbox(context, userId),
+                  icon: const Icon(Icons.inbox_outlined, size: 18),
+                  label: const Text('Hộp thư'),
+                ),
+              ],
             ],
           ],
         ),
@@ -287,67 +313,56 @@ class _NotesPageState extends State<NotesPage> {
         if (_selectionMode)
           const Text('Chọn thêm, chia sẻ hoặc xuất Word')
         else ...[
-          const SizedBox(height: NotesLayout.actionTop),
-          _quickActions(context, notes, cubit),
-          const SizedBox(height: NotesLayout.topicTop - AppSpacing.sm),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Tooltip(
-                    message: 'Bộ lọc và công cụ',
-                    child: InkWell(
-                      onTap: () => setState(() => _showTopics = !_showTopics),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.sm,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                _showTopics
-                                    ? 'Theo chủ đề'
-                                    : _selectedTag ?? 'Theo chủ đề',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: colors.onSurface,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            Icon(
-                              _showTopics
-                                  ? Icons.keyboard_arrow_down
-                                  : Icons.chevron_right,
-                              size: 20,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _tagChip(context, label: 'Tất cả', tag: null),
+                      for (final tag in tags) ...[
+                        const SizedBox(width: 6),
+                        _tagChip(context, label: tag, tag: tag),
+                      ],
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              IconButton.outlined(
+                style: IconButton.styleFrom(
+                  side: BorderSide(color: colors.outlineVariant),
+                ),
+                tooltip: 'Bộ lọc và công cụ',
+                onPressed: () => _openTools(context, notes, cubit),
+                icon: const Icon(Icons.tune, size: 19),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _scanCard(context),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Flexible(
+                flex: 3,
+                child: Text('Theo chủ đề', style: theme.textTheme.titleMedium),
+              ),
+              const SizedBox(width: 8),
               Expanded(
+                flex: 2,
                 child: Text(
                   _subtitle(state, count, notes.length),
-                  textAlign: TextAlign.end,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall,
                 ),
               ),
-              const SizedBox(width: AppSpacing.xs),
               IconButton(
                 tooltip: _isGrid ? 'Xem dạng danh sách' : 'Xem dạng lưới',
+                color: colors.primary,
                 visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                iconSize: 19,
-                color: colors.onSurfaceVariant,
                 icon: Icon(
                   _isGrid
                       ? Icons.view_agenda_outlined
@@ -361,174 +376,92 @@ class _NotesPageState extends State<NotesPage> {
               ),
             ],
           ),
-          if (_showTopics) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                _tagChip(context, label: 'Tất cả', tag: null),
-                for (final tag in tags) _tagChip(context, label: tag, tag: tag),
-              ],
-            ),
-          ],
         ],
       ],
     );
   }
 
-  Widget _accountAvatar(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final name = widget.accountName?.trim() ?? '';
-    final email = widget.accountEmail?.trim() ?? '';
-    final identity = name.isEmpty ? email : name;
-    return Tooltip(
-      message: 'Tài khoản',
-      child: Semantics(
-        button: true,
-        label: 'Tài khoản',
-        child: InkResponse(
-          onTap: () => _openAccount(context),
-          radius: NotesLayout.avatarSize / 2,
-          child: CircleAvatar(
-            radius: NotesLayout.avatarSize / 2,
-            backgroundColor: colors.surfaceContainerHigh,
-            foregroundColor: colors.onSurface,
-            child: identity.isEmpty
-                ? const Icon(Icons.person_outline, size: 22)
-                : Text(identity.characters.first.toUpperCase()),
+  Widget _scanCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card.filled(
+      color: theme.brightness == Brightness.dark
+          ? NotesColors.surface
+          : NotesColors.blue50,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: ListTile(
+        leading: Icon(Icons.document_scanner_outlined, color: scheme.primary),
+        title: Text('Quét vở', style: theme.textTheme.titleSmall),
+        subtitle: const Text('Chụp ảnh và nhận dạng chữ'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => ScanPage(
+              scanRepository: widget.dependencies.scanRepository,
+              ocrRepository: widget.dependencies.ocrRepository,
+              ocrNoteSaver: widget.dependencies.ocrNoteSaver,
+            ),
           ),
         ),
       ),
     );
   }
 
-  void _openAccount(BuildContext context) {
-    final name = widget.accountName?.trim() ?? '';
-    final email = widget.accountEmail?.trim() ?? '';
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final navigator = Navigator.of(context);
-    final userId = widget.dependencies.authRepository.currentUser?.id;
-    final share = widget.dependencies.noteShareRepository;
-    final backup = widget.dependencies.backupRepository;
+  void _openInbox(BuildContext context, String userId) {
+    final repository = widget.dependencies.noteShareRepository;
+    if (repository == null) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Ghi chú được chia sẻ')),
+          body: SharedNotesPage(repository: repository, recipientId: userId),
+        ),
+      ),
+    );
+  }
+
+  void _openTools(BuildContext context, List<Note> notes, NotesCubit cubit) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.account_circle_outlined),
-                title: Text(name.isEmpty ? 'Tài khoản' : name),
-                subtitle: email.isEmpty ? null : Text(email),
-              ),
-              if (widget.onThemeChanged != null)
-                ListTile(
-                  leading: Icon(
-                    dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                  ),
-                  title: Text(
-                    dark ? 'Dùng giao diện sáng' : 'Dùng giao diện tối',
-                  ),
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    widget.onThemeChanged!();
-                  },
-                ),
-              if (share != null && userId != null)
-                ListTile(
-                  leading: const Icon(Icons.inbox_outlined),
-                  title: const Text('Ghi chú được chia sẻ'),
-                  onTap: () {
-                    navigator.pop();
-                    navigator.push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => Scaffold(
-                          appBar: AppBar(
-                            title: const Text('Ghi chú được chia sẻ'),
-                          ),
-                          body: SharedNotesPage(
-                            repository: share,
-                            recipientId: userId,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              if (backup != null && userId != null)
-                ListTile(
-                  leading: const Icon(Icons.backup_outlined),
-                  title: const Text('Sao lưu và khôi phục'),
-                  onTap: () {
-                    navigator.pop();
-                    navigator.push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => BackupRestorePage(
-                          repository: backup,
-                          fileGateway: widget.dependencies.backupFileGateway,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              if (widget.actions.isNotEmpty)
-                Wrap(alignment: WrapAlignment.center, children: widget.actions),
-              const SizedBox(height: AppSpacing.sm),
-            ],
+      builder: (sheetContext) {
+        final shortcuts = [
+          (
+            'Trắc nghiệm AI',
+            Icons.quiz_outlined,
+            () => _openQuiz(context, cubit),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _quickActions(
-    BuildContext context,
-    List<Note> notes,
-    NotesCubit cubit,
-  ) {
-    final colors = Theme.of(context).brightness == Brightness.dark
-        ? NotesColors.actionIcons
-        : NotesColors.lightActionIcons;
-    final actions = [
-      ('Trắc\nnghiệm AI', Icons.quiz_outlined, () => _openQuiz(context, cubit)),
-      (
-        'Ôn tập /\nFlashcard',
-        Icons.style_outlined,
-        () => _openNoteAction(context, notes, summarize: false),
-      ),
-      (
-        'Tóm tắt\nAI',
-        Icons.auto_awesome_outlined,
-        () => _openNoteAction(context, notes, summarize: true),
-      ),
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
-        final width = ((constraints.maxWidth - 2 * NotesLayout.actionGap) / 3)
-            .clamp(118.0 * math.max(1, scale), math.max(180.0, 118 * scale))
-            .toDouble();
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final (index, (label, icon, onPressed))
-                  in actions.indexed) ...[
-                if (index > 0) const SizedBox(width: NotesLayout.actionGap),
-                SizedBox(
-                  width: width,
-                  child: NotesQuickAction(
-                    label: label,
-                    icon: icon,
-                    color: colors[index],
-                    onPressed: onPressed,
+          (
+            'Ôn tập / Flashcard',
+            Icons.style_outlined,
+            () => _openNoteAction(context, notes, summarize: false),
+          ),
+          (
+            'Tóm tắt AI',
+            Icons.auto_awesome_outlined,
+            () => _openNoteAction(context, notes, summarize: true),
+          ),
+        ];
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (label, icon, action) in shortcuts)
+                  ListTile(
+                    leading: Icon(icon),
+                    title: Text(label),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      action();
+                    },
                   ),
-                ),
+                if (widget.actions.isNotEmpty) Wrap(children: widget.actions),
               ],
-            ],
+            ),
           ),
         );
       },
@@ -626,6 +559,7 @@ class _NotesPageState extends State<NotesPage> {
               noteTitle: note.displayTitle,
               noteContent: note.content,
               repository: widget.dependencies.summaryRepository,
+              savedRepository: widget.dependencies.savedSummariesForAccount(),
               isDemo: widget.dependencies.aiClient.isDemo,
             )
           : MaterialPageRoute<void>(
@@ -651,8 +585,6 @@ class _NotesPageState extends State<NotesPage> {
         icon: Icons.sticky_note_2_outlined,
         title: 'Chưa có ghi chú nào',
         message: 'Ghi chú bạn tạo sẽ xuất hiện tại đây.',
-        actionLabel: 'Tạo ghi chú',
-        onAction: () => _showCreateSheet(context, cubit),
       ),
       _ when filtered.isEmpty => const EmptyState(
         icon: Icons.search_off_rounded,
@@ -702,13 +634,20 @@ class _NotesPageState extends State<NotesPage> {
     return SliverLayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.crossAxisExtent;
-        final columns = switch (width) {
+        final widthColumns = switch (width) {
           >= 808 => 4,
           >= 568 => 3,
           < 278 => 1,
-          _ when textScale > 1.5 => 1,
           _ => 2,
         };
+        final minReadableTileWidth = 150 * textScale;
+        final readableColumns =
+            ((width + NotesLayout.gap) /
+                    (minReadableTileWidth + NotesLayout.gap))
+                .floor();
+        final columns = textScale > 1.5
+            ? math.min(widthColumns, math.max(1, readableColumns))
+            : widthColumns;
         final tileWidth = (width - (columns - 1) * NotesLayout.gap) / columns;
         final minHeight = NotesLayout.minTileHeight * math.max(1, textScale);
         return SliverGrid.builder(
@@ -764,12 +703,13 @@ class _NotesPageState extends State<NotesPage> {
     );
   }
 
-  void _openEditor(NotesCubit cubit, Note note) {
+  void _openEditor(NotesCubit cubit, [Note? note]) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => NoteEditorPage(
           cubit: cubit,
           note: note,
+          dependencies: widget.dependencies,
           summaryRepository: widget.dependencies.summaryRepository,
           isSummaryDemo: widget.dependencies.aiClient.isDemo,
         ),
@@ -784,58 +724,6 @@ class _NotesPageState extends State<NotesPage> {
           notesCubit: cubit,
           scoresDao: widget.dependencies.quizScoresDao,
           aiClient: widget.dependencies.aiClient,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _showCreateSheet(BuildContext context, NotesCubit cubit) async {
-    final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final kind = await showModalBottomSheet<NoteKind>(
-      context: context,
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            ListTile(
-              leading: const Icon(Icons.sticky_note_2_outlined),
-              title: const Text('Ghi chú mới'),
-              onTap: () => navigator.pop(NoteKind.note),
-            ),
-            ListTile(
-              leading: const Icon(Icons.event_note_outlined),
-              title: const Text('Viết nhật ký hằng ngày'),
-              onTap: () => navigator.pop(NoteKind.diary),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || kind == null) {
-      return;
-    }
-    Note? note;
-    if (kind == NoteKind.diary) {
-      try {
-        note = await cubit.ensureDiaryForDate(DateTime.now());
-      } on Object catch (error) {
-        if (!mounted) return;
-        messenger.showSnackBar(
-          SnackBar(content: Text('Không mở được nhật ký: $error')),
-        );
-        return;
-      }
-    }
-    if (!mounted) return;
-    await navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) => NoteEditorPage(
-          cubit: cubit,
-          note: note,
-          initialKind: kind,
-          summaryRepository: widget.dependencies.summaryRepository,
-          isSummaryDemo: widget.dependencies.aiClient.isDemo,
         ),
       ),
     );

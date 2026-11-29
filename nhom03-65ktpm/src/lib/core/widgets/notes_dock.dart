@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
@@ -17,8 +19,19 @@ class NotesDock extends StatelessWidget {
     ('Ghi chú', Icons.description, Icons.description_outlined),
     ('Nhật ký', Icons.menu_book, Icons.menu_book_outlined),
     ('Thống kê', Icons.show_chart, Icons.insights_outlined),
-    ('Cài đặt', Icons.tune, Icons.tune),
+    ('Cài đặt', Icons.settings, Icons.settings_outlined),
   ];
+  static const double _indicatorHeight = 26;
+
+  TextStyle? _labelStyle(BuildContext context, bool selected) {
+    final theme = Theme.of(context);
+    return theme.textTheme.labelSmall?.copyWith(
+      color: selected
+          ? NotesColors.accent(theme.brightness)
+          : theme.colorScheme.onSurfaceVariant,
+      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+    );
+  }
 
   Widget _tab(BuildContext context, int index) {
     final (label, active, inactive) = _tabs[index];
@@ -36,16 +49,26 @@ class NotesDock extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(selected ? active : inactive, size: 24, color: foreground),
+              Container(
+                width: 48,
+                height: _indicatorHeight,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? theme.colorScheme.primaryContainer
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Icon(
+                  selected ? active : inactive,
+                  size: 21,
+                  color: foreground,
+                ),
+              ),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: foreground,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                ),
+                textAlign: TextAlign.center,
+                style: _labelStyle(context, selected),
               ),
             ],
           ),
@@ -57,14 +80,36 @@ class NotesDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          _buildBar(context, theme, constraints.maxWidth / _tabs.length),
+    );
+  }
+
+  Widget _buildBar(BuildContext context, ThemeData theme, double tabWidth) {
+    final labelHeight = _tabs.indexed.fold<double>(0, (height, item) {
+      final (index, (label, _, _)) = item;
+      final painter = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: _labelStyle(context, index == selectedIndex),
+        ),
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: Directionality.of(context),
+      )..layout(maxWidth: tabWidth);
+      final result = math.max(height, painter.height);
+      painter.dispose();
+      return result;
+    });
     return BottomAppBar(
       color: NotesColors.navigation(theme.brightness),
       surfaceTintColor: theme.colorScheme.surface.withValues(alpha: 0),
       elevation: 0,
-      height: NotesLayout.navigationHeight,
+      height: math.max(
+        NotesLayout.navigationHeight,
+        _indicatorHeight + AppSpacing.md + labelHeight,
+      ),
       padding: EdgeInsets.zero,
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 0,
       clipBehavior: Clip.antiAlias,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -80,45 +125,9 @@ class NotesDock extends StatelessWidget {
           children: [
             _tab(context, 0),
             _tab(context, 1),
-            const SizedBox(width: NotesLayout.navigationGap),
             _tab(context, 2),
             _tab(context, 3),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class NotesScanButton extends StatelessWidget {
-  const NotesScanButton({required this.onPressed, super.key});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(NotesLayout.scanRing),
-      decoration: BoxDecoration(
-        color: theme.scaffoldBackgroundColor,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: theme.brightness == Brightness.dark
-              ? NotesColors.navBorder
-              : theme.colorScheme.outlineVariant,
-        ),
-      ),
-      child: SizedBox.square(
-        dimension: NotesLayout.scanSize,
-        child: FloatingActionButton(
-          tooltip: 'Quét vở',
-          onPressed: onPressed,
-          elevation: 3,
-          backgroundColor: NotesColors.accent(theme.brightness),
-          foregroundColor: theme.colorScheme.onPrimary,
-          shape: const CircleBorder(),
-          child: const Icon(Icons.document_scanner_outlined, size: 26),
         ),
       ),
     );

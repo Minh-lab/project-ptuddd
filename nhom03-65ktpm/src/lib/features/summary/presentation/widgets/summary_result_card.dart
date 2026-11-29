@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/note_summary.dart';
+import '../../domain/repositories/saved_summary_repository.dart';
 import 'summary_mode_labels.dart';
 
 /// Khối kết quả tóm tắt: nội dung, số từ, thời gian chờ và nút sao chép.
@@ -79,6 +80,79 @@ class SummaryResultCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class SaveSummaryButton extends StatefulWidget {
+  const SaveSummaryButton({
+    required this.summary,
+    required this.repository,
+    super.key,
+  });
+
+  final NoteSummary summary;
+  final SavedSummaryRepository repository;
+
+  @override
+  State<SaveSummaryButton> createState() => _SaveSummaryButtonState();
+}
+
+class _SaveSummaryButtonState extends State<SaveSummaryButton> {
+  late final _savedSummaries = widget.repository.watchForNote(
+    widget.summary.noteId,
+  );
+  bool _saving = false;
+  bool _saved = false;
+
+  Future<void> _save() async {
+    if (_saving || _saved) return;
+    setState(() => _saving = true);
+    try {
+      await widget.repository.save(widget.summary);
+      if (mounted) setState(() => _saved = true);
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không lưu được bản tóm tắt. Hãy thử lại.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<NoteSummary>>(
+      stream: _savedSummaries,
+      builder: (context, snapshot) {
+        final alreadySaved =
+            _saved ||
+            (snapshot.data?.any(
+                  (item) =>
+                      item.mode == widget.summary.mode &&
+                      item.content == widget.summary.content,
+                ) ??
+                false);
+        return FilledButton.tonalIcon(
+          onPressed: alreadySaved || _saving ? null : _save,
+          icon: Icon(
+            alreadySaved
+                ? Icons.check_circle_outline
+                : Icons.bookmark_add_outlined,
+          ),
+          label: Text(
+            alreadySaved
+                ? 'Đã lưu bản tóm tắt'
+                : _saving
+                ? 'Đang lưu…'
+                : 'Lưu bản tóm tắt',
+          ),
+        );
+      },
     );
   }
 }
