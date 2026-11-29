@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/tag_chip.dart';
 import '../../domain/entities/note.dart';
+import '../../domain/services/note_search.dart';
 
 class NoteCard extends StatelessWidget {
   const NoteCard({
@@ -13,6 +14,7 @@ class NoteCard extends StatelessWidget {
     this.selected = false,
     this.compact = false,
     this.hasQuiz = false,
+    this.searchQuery = '',
     super.key,
   });
 
@@ -22,6 +24,7 @@ class NoteCard extends StatelessWidget {
   final bool selected;
   final bool compact;
   final bool hasQuiz;
+  final String searchQuery;
 
   @override
   Widget build(BuildContext context) {
@@ -107,8 +110,9 @@ class NoteCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: NotesLayout.cardTitleTop),
-                Text(
+                _searchText(
                   note.displayTitle,
+                  scheme,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -117,8 +121,9 @@ class NoteCard extends StatelessWidget {
                 ),
                 if (preview.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.sm),
-                  Text(
+                  _searchText(
                     preview,
+                    scheme,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -185,6 +190,44 @@ class NoteCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _searchText(
+    String text,
+    ColorScheme scheme, {
+    required int maxLines,
+    required TextOverflow overflow,
+    TextStyle? style,
+  }) {
+    final starts = NoteSearch.matchStarts(text, searchQuery);
+    if (starts.isEmpty) {
+      return Text(text, maxLines: maxLines, overflow: overflow, style: style);
+    }
+    final matchLength = NoteSearch.normalize(searchQuery.trim()).length;
+    final spans = <TextSpan>[];
+    var cursor = 0;
+    for (final start in starts) {
+      final end = start + matchLength;
+      if (end > text.length) break;
+      spans.add(TextSpan(text: text.substring(cursor, start)));
+      spans.add(
+        TextSpan(
+          text: text.substring(start, end),
+          style: TextStyle(
+            color: scheme.onTertiaryContainer,
+            backgroundColor: scheme.tertiaryContainer,
+          ),
+        ),
+      );
+      cursor = end;
+    }
+    spans.add(TextSpan(text: text.substring(cursor)));
+    return Text.rich(
+      TextSpan(children: spans),
+      maxLines: maxLines,
+      overflow: overflow,
+      style: style,
     );
   }
 

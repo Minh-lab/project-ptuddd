@@ -236,6 +236,12 @@ Các bảng còn lại viết policy theo cùng mẫu khi làm issue tương ứ
 |---|---|---|---|
 | `note-images` | Ảnh chụp vở đã cắt | `{user_id}/{note_id}/{page}.jpg` | #8, #9 |
 
+Sao lưu và khôi phục tệp đính kèm trên Supabase cần bucket riêng tư
+`note-images`. Áp dụng [SQL tạo bucket](sql/20261129_bucket_anh_sao_luu.sql)
+trên dự án Supabase. Các chính sách lưu trữ giới hạn mỗi tài khoản vào
+thư mục có tiền tố là ID phiên Supabase Auth. Ảnh quét hiện chỉ nằm trên
+thiết bị cho đến khi một luồng tải ảnh lên đồng bộ chúng vào Storage.
+
 - Bucket **private**; truy cập bằng signed URL.
 - Policy Storage cũng so sánh `auth.jwt() ->> 'sub'` với thư mục đầu tiên của đường dẫn.
 

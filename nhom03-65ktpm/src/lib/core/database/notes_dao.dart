@@ -38,6 +38,17 @@ class NotesDao extends DatabaseAccessor<AppDatabase> with _$NotesDaoMixin {
     )..where((Notes t) => t.id.equals(id))).getSingleOrNull();
   }
 
+  Future<List<String>> insertBackupNotesIfMissing(List<NotesCompanion> rows) =>
+      transaction(() async {
+        final skipped = <String>[];
+        for (final row in rows) {
+          final inserted = await into(notes)
+              .insertReturningOrNull(row, mode: InsertMode.insertOrIgnore);
+          if (inserted == null) skipped.add(row.id.value);
+        }
+        return skipped;
+      });
+
   Future<void> insertNote(NotesCompanion row) => into(notes).insert(row);
 
   /// Ghi đè theo khoá chính — dùng khi áp thay đổi từ máy chủ xuống.

@@ -14,16 +14,20 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/widgets/loading_view.dart';
 import '../../../../core/widgets/notes_quick_action.dart';
+import '../../../backup/presentation/pages/backup_restore_page.dart';
 import '../../../summary/presentation/pages/summary_page.dart';
 import '../../domain/entities/note.dart';
+import '../../domain/services/note_search.dart';
 import '../bloc/notes_cubit.dart';
 import '../bloc/notes_state.dart';
 import '../services/word_export_service.dart';
 import '../widgets/note_card.dart';
+import '../widgets/note_share_dialog.dart';
 import '../widgets/sync_status_indicator.dart';
 import 'note_editor_page.dart';
 import 'note_flashcard_page.dart';
 import 'quiz_page.dart';
+import 'shared_notes_page.dart';
 
 /// Thư viện ghi chú theo mẫu bảng chủ đề đã duyệt.
 class NotesPage extends StatefulWidget {
@@ -56,6 +60,19 @@ class _NotesPageState extends State<NotesPage> {
   late final Stream<Set<String>> _completedQuizIds = widget.dependencies
       .watchCompletedQuizNoteIds();
   String _query = '';
+  Timer? _searchDebounce;
+
+  void _updateSearch(String input) {
+    _searchDebounce?.cancel();
+    if (input.trim().isEmpty) {
+      setState(() => _query = '');
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      setState(() => _query = input);
+    });
+  }
+
   String? _selectedTag;
   StreamSubscription<String>? _openRequests;
 
@@ -70,6 +87,7 @@ class _NotesPageState extends State<NotesPage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     unawaited(_openRequests?.cancel());
     super.dispose();
   }
@@ -110,21 +128,11 @@ class _NotesPageState extends State<NotesPage> {
   }
 
   List<Note> _filter(List<Note> notes) {
-    final keyword = _query.trim().toLowerCase();
-    return notes.where((Note note) {
-      if (_selectedTag != null && !note.tags.contains(_selectedTag)) {
-        return false;
-      }
-      if (keyword.isEmpty) {
-        return true;
-      }
-      final haystack = <String>[
-        note.title,
-        note.content,
-        ...note.tags,
-      ].join(' ').toLowerCase();
-      return haystack.contains(keyword);
-    }).toList();
+    final tag = _selectedTag;
+    final tagged = tag == null
+        ? notes
+        : notes.where((note) => note.tags.contains(tag)).toList();
+    return NoteSearch.filter(tagged, _query);
   }
 
   String _subtitle(NotesState state, int shown, int total) {
@@ -204,6 +212,12 @@ class _NotesPageState extends State<NotesPage> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final tags = _tags(notes);
+    final userId = widget.dependencies.authRepository.currentUser?.id;
+    final shareRepository = widget.dependencies.noteShareRepository;
+    final selectedNotes = notes.where((note) => _selectedIds.contains(note.id));
+    final shareNote = _selectedIds.length == 1
+        ? selectedNotes.firstOrNull
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -218,6 +232,21 @@ class _NotesPageState extends State<NotesPage> {
               ),
             ),
             if (_selectionMode) ...[
+              if (shareNote != null &&
+                  shareRepository != null &&
+                  userId != null)
+                IconButton(
+                  tooltip: 'Chia sẻ ghi chú',
+                  icon: const Icon(Icons.share_outlined),
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => NoteShareDialog(
+                      note: shareNote,
+                      ownerId: userId,
+                      repository: shareRepository,
+                    ),
+                  ),
+                ),
               IconButton(
                 tooltip: 'Xuất Word',
                 icon: const Icon(Icons.description_outlined),
@@ -252,11 +281,11 @@ class _NotesPageState extends State<NotesPage> {
           child: AppSearchBar(
             dense: true,
             hintText: 'Tìm trong ghi chú',
-            onChanged: (value) => setState(() => _query = value),
+            onChanged: _updateSearch,
           ),
         ),
         if (_selectionMode)
-          const Text('Chọn thêm hoặc xuất tài liệu Word')
+          const Text('Chọn thêm, chia sẻ hoặc xuất Word')
         else ...[
           const SizedBox(height: NotesLayout.actionTop),
           _quickActions(context, notes, cubit),
@@ -378,6 +407,10 @@ class _NotesPageState extends State<NotesPage> {
     final name = widget.accountName?.trim() ?? '';
     final email = widget.accountEmail?.trim() ?? '';
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final navigator = Navigator.of(context);
+    final userId = widget.dependencies.authRepository.currentUser?.id;
+    final share = widget.dependencies.noteShareRepository;
+    final backup = widget.dependencies.backupRepository;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -402,6 +435,43 @@ class _NotesPageState extends State<NotesPage> {
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     widget.onThemeChanged!();
+                  },
+                ),
+              if (share != null && userId != null)
+                ListTile(
+                  leading: const Icon(Icons.inbox_outlined),
+                  title: const Text('Ghi chú được chia sẻ'),
+                  onTap: () {
+                    navigator.pop();
+                    navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Scaffold(
+                          appBar: AppBar(
+                            title: const Text('Ghi chú được chia sẻ'),
+                          ),
+                          body: SharedNotesPage(
+                            repository: share,
+                            recipientId: userId,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              if (backup != null && userId != null)
+                ListTile(
+                  leading: const Icon(Icons.backup_outlined),
+                  title: const Text('Sao lưu và khôi phục'),
+                  onTap: () {
+                    navigator.pop();
+                    navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => BackupRestorePage(
+                          repository: backup,
+                          fileGateway: widget.dependencies.backupFileGateway,
+                        ),
+                      ),
+                    );
                   },
                 ),
               if (widget.actions.isNotEmpty)
@@ -673,6 +743,7 @@ class _NotesPageState extends State<NotesPage> {
     return NoteCard(
       key: ValueKey(note.id),
       note: note,
+      searchQuery: _query,
       compact: compact,
       hasQuiz: hasQuiz,
       selected: selected,
