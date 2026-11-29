@@ -1,14 +1,14 @@
-# Tóm tắt AI (#12) — thiết kế, cấu hình và kiểm thử
+# AI ghi chú (#12, #13) — tóm tắt và trắc nghiệm
 
-Tài liệu cho tính năng **tóm tắt ghi chú bằng AI** (ngắn / dài / gạch ý chính).
-Cập nhật ngày 27/11/2026.
+Tài liệu cho tính năng **tóm tắt ghi chú** và **tạo câu hỏi trắc nghiệm** từ
+nội dung ghi chú. API key Gemini chỉ nằm trên máy chủ.
 
 ## 1. Nguyên tắc bảo mật
 
 - **API key Gemini chỉ nằm ở máy chủ trung gian**, không có trong app, asset hay
   log. App chỉ biết một địa chỉ endpoint.
-- App gửi **Firebase ID token** qua HTTPS. Edge Function xác thực chữ ký RS256,
-  issuer và audience bằng chứng chỉ của Firebase, sau đó dùng UID đã xác thực
+- App gửi **access token phiên Supabase** qua HTTPS. Edge Function kiểm tra phiên
+  qua Supabase Auth, sau đó dùng ID đã xác thực
   để áp dụng giới hạn 10 lượt mỗi giờ theo UTC trong Postgres.
 - Test `test/security/no_api_key_test.dart` quét toàn bộ `lib/` và fail nếu phát
   hiện chuỗi giống khoá Google (`AIza…`), header `x-goog-api-key`, URL
@@ -21,7 +21,7 @@ lib/
 ├── core/
 │   ├── error/failure.dart              # AiFailure + AiFailureKind
 │   └── services/
-│       ├── ai_client.dart              # HTTP client gọi endpoint tóm tắt
+│       ├── ai_client.dart              # HTTP client gọi endpoint AI
 │       └── demo_ai_transport.dart      # tóm tắt cục bộ để demo (không phải AI)
 └── features/summary/
     ├── domain/
@@ -57,7 +57,7 @@ flutter run --dart-define=AI_SUMMARY_ENDPOINT=mock
 - Không truyền `AI_SUMMARY_ENDPOINT`: màn tóm tắt hiển thị lỗi
   *“Chưa cấu hình máy chủ tóm tắt AI…”* kèm hướng dẫn, không crash.
 - `lib/main_preview.dart` luôn dùng chế độ `mock` để review UI không cần
-  Firebase/mạng.
+  Supabase Auth/mạng.
 - Chế độ `mock` chỉ trích câu đầu và gạch đầu dòng — **không phải AI**, không
   dùng cho bản phát hành.
 
@@ -69,7 +69,7 @@ flutter run --dart-define=AI_SUMMARY_ENDPOINT=mock
 POST {AI_SUMMARY_ENDPOINT}
 Content-Type: application/json; charset=utf-8
 Accept: application/json
-Authorization: Bearer <Firebase ID token>   # có khi đã đăng nhập
+Authorization: Bearer <Supabase session access token>
 ```
 
 ```json
@@ -77,11 +77,15 @@ Authorization: Bearer <Firebase ID token>   # có khi đã đăng nhập
   "noteId": "note-uuid",
   "title": "Giải tích – Chương 3",
   "text": "Nội dung ghi chú…",
-  "mode": "short"          // short | long | bullets
+  "mode": "short"          // short | long | bullets | quiz
 }
 ```
 
-### Response
+Với `mode: "quiz"`, app chỉ gửi nội dung khi ghi chú có ít nhất 20 từ. Máy chủ
+trả từ 5 đến 10 câu; mỗi câu phải có bốn phương án khác nhau, `correctIndex`
+trong khoảng 0–3 và lời giải thích.
+
+### Response tóm tắt
 
 HTTP 200, chấp nhận một trong các dạng sau (client đọc linh hoạt):
 
@@ -98,6 +102,25 @@ HTTP 200, chấp nhận một trong các dạng sau (client đọc linh hoạt):
 ```
 
 Hoặc văn bản thuần (không phải JSON).
+
+### Response trắc nghiệm
+
+```json
+{
+  "quiz": [
+    {
+      "question": "Định luật nào mô tả hiện tượng cảm ứng điện từ?",
+      "options": ["Faraday", "Newton", "Ohm", "Hooke"],
+      "correctIndex": 0,
+      "explanation": "Định luật Faraday mô tả suất điện động cảm ứng."
+    }
+  ],
+  "model": "gemini-3.5-flash-lite"
+}
+```
+
+Máy chủ từ chối phản hồi không phải JSON hoặc không đáp ứng số lượng/cấu trúc
+câu hỏi, thay vì hiển thị đề sai. Điểm và lịch sử làm bài được lưu cục bộ.
 
 ### Mã lỗi
 
@@ -152,7 +175,7 @@ các yêu cầu ra ngoài sau 12,5 giây. Lỗi hết hạn mức ở máy chủ
 đều trả HTTP 429. Máy chủ giữ UID và bộ đếm, không ghi nội dung ghi chú vào quota.
 
 1. Trên project NoteSmart, chạy [SQL quota](sql/20261127_gioi_han_tom_tat.sql).
-2. Đăng nhập Supabase CLI và đặt `FIREBASE_PROJECT_ID` cùng `GEMINI_API_KEY`
+2. Đăng nhập Supabase CLI và đặt `GEMINI_API_KEY`
    trong Edge Function Secrets. Hàm cũng đọc `GEMINI_KEY` nếu chưa đặt
    `GEMINI_API_KEY`. Nếu dùng tên khác, đặt `GEMINI_SECRET_NAME` thành tên
    secret chứa khóa (ví dụ `gemini` trên NoteSmart). `GEMINI_MODEL` là tùy chọn, mặc định
@@ -161,13 +184,13 @@ các yêu cầu ra ngoài sau 12,5 giây. Lỗi hết hạn mức ở máy chủ
 3. Từ thư mục `nhom03-65ktpm/`, chạy:
 
    ```sh
-   supabase functions deploy summarize-note --project-ref hxzimpvamyzyqdhkxexl
+   supabase functions deploy summarize-note-supabase --project-ref hxzimpvamyzyqdhkxexl
    ```
 
-4. Chạy Flutter với `AI_SUMMARY_ENDPOINT=https://hxzimpvamyzyqdhkxexl.supabase.co/functions/v1/summarize-note`.
-   Kiểm tra đủ ba chế độ bằng tài khoản thử đã đăng nhập Firebase và đo thời
-   gian thật trên thiết bị. Kiểm tra 429 bằng môi trường thử hoặc test tự động,
-   tránh tiêu hết quota của nhóm trên môi trường dùng chung.
+4. Chạy Flutter với `AI_SUMMARY_ENDPOINT=https://hxzimpvamyzyqdhkxexl.supabase.co/functions/v1/summarize-note-supabase`.
+   Kiểm tra ba chế độ tóm tắt và `quiz` bằng tài khoản thử đã đăng nhập Supabase.
+   Kiểm tra 429 bằng môi trường thử hoặc test tự động, tránh tiêu hết quota của
+   nhóm trên môi trường dùng chung.
 
 Chạy `deno check supabase/functions/summarize-note/index.ts` và
 `deno test supabase/functions/summarize-note/handler_test.ts` để kiểm tra hợp đồng

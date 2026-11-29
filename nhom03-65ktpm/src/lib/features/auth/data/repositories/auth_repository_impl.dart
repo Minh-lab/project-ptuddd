@@ -1,13 +1,13 @@
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
-import '../datasources/remote/firebase_auth_data_source.dart';
+import '../datasources/remote/supabase_auth_data_source.dart';
 import '../models/app_user_mapper.dart';
 
-/// Hiện thực [AuthRepository] bằng Firebase Authentication.
+/// Hiện thực [AuthRepository] bằng Supabase Auth.
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(this._dataSource);
 
-  final FirebaseAuthDataSource _dataSource;
+  final SupabaseAuthDataSource _dataSource;
 
   @override
   Stream<AppUser?> authStateChanges() =>
@@ -26,7 +26,7 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<AppUser> signUp({
+  Future<AppUser?> signUp({
     required String email,
     required String password,
     String? displayName,
@@ -36,7 +36,7 @@ class AuthRepositoryImpl implements AuthRepository {
       password: password,
       displayName: displayName,
     );
-    return user.toAppUser();
+    return mapUserOrNull(user);
   }
 
   @override

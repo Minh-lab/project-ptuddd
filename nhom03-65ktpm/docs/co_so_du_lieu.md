@@ -7,19 +7,17 @@
 
 | Thành phần | Vai trò | Ghi chú |
 |---|---|---|
-| **Firebase Authentication** | Xác thực (đăng ký / đăng nhập / đăng xuất) | Chỉ dùng Auth, **không** dùng Firestore |
+| **Supabase Auth** | Xác thực (đăng ký / đăng nhập / đăng xuất) | JWT phiên cung cấp ID người dùng |
 | **Supabase (PostgreSQL)** | **Nguồn dữ liệu chính** dùng chung cả nhóm | Bật RLS cho **mọi** bảng |
 | **Supabase Storage** | Ảnh quét vở, tệp đính kèm | Bucket riêng, phân quyền theo `user_id` |
 | **Drift (SQLite)** | Cache offline trên máy | Chỉ là bản sao, không phải nơi lưu chính |
 
 **Project Supabase của nhóm:** `NoteSmart` — ref `hxzimpvamyzyqdhkxexl`, vùng `ap-northeast-1`, Postgres 17. Đã tạo đủ 11 bảng ở mục 4 bằng [sql/20261121_tao_bang_co_ban.sql](sql/20261121_tao_bang_co_ban.sql).
 
-**Xác thực với Supabase:** bật *Authentication → Third-party auth → Firebase* (nhập Firebase Project ID). Firebase UID **không phải UUID**, nên:
-
-- `user_id` kiểu **`text`** (chứa Firebase UID), không dùng `uuid`.
-- Policy dùng `(select auth.jwt() ->> 'sub')`, **không** dùng `auth.uid()`.
-- User Firebase phải có custom claim `role = "authenticated"`, nếu không request chạy như `anon` và RLS từ chối toàn bộ.
-- App chỉ dùng **publishable/anon key**; **không** nhúng `service_role`.
+**Xác thực với Supabase:** đăng nhập email/mật khẩu qua Supabase Auth.
+Các cột chủ sở hữu tiếp tục dùng kiểu `text`; RLS đối chiếu với
+`auth.jwt() ->> 'sub'`. ID Supabase mới được lưu dưới dạng chuỗi UUID.
+Tài khoản và bản ghi thuộc Firebase UID cũ nằm ngoài phạm vi nhập dữ liệu.
 
 ## 2. Quy ước chung (bắt buộc)
 
@@ -27,7 +25,7 @@
 |---|---|
 | Tên bảng / cột | `snake_case`, số nhiều cho bảng (`notes`, `quiz_attempts`) |
 | Khoá chính | `id uuid primary key default gen_random_uuid()` |
-| Chủ sở hữu dữ liệu | `user_id text not null` = Firebase UID |
+| Chủ sở hữu dữ liệu | `user_id text not null` = Supabase Auth ID |
 | Thời gian | `created_at`, `updated_at timestamptz not null default now()` |
 | Xoá | **Xoá mềm**: `deleted_at timestamptz` (null = còn hiệu lực) |
 | Bảo mật | Mọi bảng bật `row level security` + policy theo `user_id` |
@@ -55,10 +53,10 @@ Dưới đây là **cấu trúc cơ bản** để cả nhóm code khớp nhau. T
 
 ```sql
 -- =========================================================
--- profiles: hồ sơ người dùng (1 dòng / tài khoản Firebase)
+-- profiles: hồ sơ người dùng (1 dòng / tài khoản Supabase)
 -- =========================================================
 create table if not exists profiles (
-  user_id      text primary key,               -- Firebase UID
+  user_id      text primary key,               -- Supabase Auth ID
   display_name text,
   email        text,
   created_at   timestamptz not null default now(),
@@ -83,7 +81,7 @@ create table if not exists subjects (
 -- =========================================================
 create table if not exists notes (
   id         uuid primary key default gen_random_uuid(),
-  user_id    text not null,                    -- Firebase UID
+  user_id    text not null,                    -- Supabase Auth ID
   title      text not null default '',
   content    text not null default '',
   subject_id uuid references subjects(id) on delete set null,
@@ -177,7 +175,7 @@ create table if not exists note_shares (
   id          uuid primary key default gen_random_uuid(),
   note_id     uuid not null references notes(id) on delete cascade,
   owner_id    text not null,
-  shared_with text not null,                   -- Firebase UID người được xem
+  shared_with text not null,                   -- Supabase Auth ID người được xem
   permission  text not null default 'view' check (permission in ('view')),
   created_at  timestamptz not null default now(),
   unique (note_id, shared_with)
@@ -238,6 +236,12 @@ Các bảng còn lại viết policy theo cùng mẫu khi làm issue tương ứ
 |---|---|---|---|
 | `note-images` | Ảnh chụp vở đã cắt | `{user_id}/{note_id}/{page}.jpg` | #8, #9 |
 
+Sao lưu và khôi phục tệp đính kèm trên Supabase cần bucket riêng tư
+`note-images`. Áp dụng [SQL tạo bucket](sql/20261129_bucket_anh_sao_luu.sql)
+trên dự án Supabase. Các chính sách lưu trữ giới hạn mỗi tài khoản vào
+thư mục có tiền tố là ID phiên Supabase Auth. Ảnh quét hiện chỉ nằm trên
+thiết bị cho đến khi một luồng tải ảnh lên đồng bộ chúng vào Storage.
+
 - Bucket **private**; truy cập bằng signed URL.
 - Policy Storage cũng so sánh `auth.jwt() ->> 'sub'` với thư mục đầu tiên của đường dẫn.
 
@@ -247,6 +251,7 @@ Các bảng còn lại viết policy theo cùng mẫu khi làm issue tương ứ
 |---|---|---|
 | `notes` | `Notes` (`lib/core/database/tables.dart`) | Thiếu `user_id`, `tags` lưu dạng text phân tách bằng dấu phẩy |
 | `subjects` | chưa có | Bổ sung khi làm #6 |
+| `reminders` | `Reminders` (`lib/core/database/tables.dart`) | #10: hiện **chỉ lưu trên máy**, chưa đồng bộ — thông báo do từng máy tự lên lịch, và bảng Supabase chưa có cột kiểu lặp. Drift thêm `repeat_rule` (`once`/`daily`/`weekly`) và `weekdays` (thứ 1–7, phân tách bằng dấu phẩy); xoá nhắc nhở là xoá hẳn |
 | — | `synced_at` (dự kiến) | Thời điểm đồng bộ gần nhất để biết bản nào mới |
 
 Quy tắc đồng bộ: ghi Supabase trước → cập nhật Drift; khi mất mạng thì ghi Drift và đánh dấu chờ đồng bộ.
@@ -267,7 +272,7 @@ Quy tắc đồng bộ: ghi Supabase trước → cập nhật Drift; khi mất 
   RPC `consume_summary_quota`. Chỉ runtime máy chủ được gọi RPC.
 - [SQL đồng bộ phiên bản](sql/20261127_dong_bo_phien_ban_ghi_chu.sql) tạo
   `note_versions`, RPC `save_note_revision` và đưa `notes` vào publication
-  Realtime. Quyền đọc lịch sử giới hạn theo Firebase UID.
+  Realtime. Quyền đọc lịch sử giới hạn theo Supabase Auth ID.
 
 ## 10. Lịch sử thay đổi
 
@@ -276,3 +281,4 @@ Quy tắc đồng bộ: ghi Supabase trước → cập nhật Drift; khi mất 
 | 21/11/2026 | Tạo file; chốt `notes`, `subjects`, RLS theo Firebase UID; đề xuất các bảng còn lại |
 | 21/11/2026 | Bỏ cột trạng thái và phân công; viết cấu trúc field cơ bản cho toàn bộ bảng, thành viên tự bổ sung khi làm |
 | 21/11/2026 | Tạo project Supabase `NoteSmart` (`hxzimpvamyzyqdhkxexl`); chạy `docs/sql/20261121_tao_bang_co_ban.sql` — 11 bảng, 12 index, RLS + policy cho tất cả bảng |
+| 28/11/2026 | #10: thêm bảng Drift `Reminders` (schema version 3, migration tạo bảng khi nâng cấp); chưa thay đổi bảng `reminders` trên Supabase |

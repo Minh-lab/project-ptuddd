@@ -2,8 +2,8 @@ import '../entities/app_user.dart';
 
 /// Hợp đồng xác thực của ứng dụng.
 ///
-/// Tầng `domain` chỉ biết interface này; Firebase nằm ở `data/`. Nhờ vậy cubit,
-/// widget test và các feature khác không phụ thuộc trực tiếp vào Firebase.
+/// Tầng `domain` chỉ biết interface này; Supabase nằm ở `data/`. Nhờ vậy cubit,
+/// widget test và các feature khác không phụ thuộc trực tiếp vào Supabase.
 abstract interface class AuthRepository {
   /// Phát `null` khi chưa đăng nhập, phát [AppUser] khi đã đăng nhập.
   ///
@@ -19,10 +19,10 @@ abstract interface class AuthRepository {
   /// Ném `AuthFailure` (đã dịch sang tiếng Việt) khi thất bại.
   Future<AppUser> signIn({required String email, required String password});
 
-  /// Tạo tài khoản mới bằng email và mật khẩu.
+  /// Tạo tài khoản mới. Trả null khi còn chờ người dùng xác nhận email.
   ///
   /// Ném `AuthFailure` khi thất bại.
-  Future<AppUser> signUp({
+  Future<AppUser?> signUp({
     required String email,
     required String password,
     String? displayName,

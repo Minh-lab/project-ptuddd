@@ -48,7 +48,13 @@ class _RegisterPageState extends State<RegisterPage> {
       password: _passwordController.text,
     );
     if (succeeded && mounted) {
-      // Đăng ký xong Firebase đã mở phiên; quay về để AuthGate đưa vào app.
+      if (!context.read<AuthCubit>().state.isAuthenticated) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Hãy mở email để xác nhận tài khoản, rồi đăng nhập.'),
+          ),
+        );
+      }
       Navigator.of(context).popUntil((Route<void> route) => route.isFirst);
     }
   }

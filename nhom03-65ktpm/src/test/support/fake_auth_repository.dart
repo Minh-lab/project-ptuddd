@@ -4,19 +4,23 @@ import 'package:smart_note/core/error/failure.dart';
 import 'package:smart_note/features/auth/domain/entities/app_user.dart';
 import 'package:smart_note/features/auth/domain/repositories/auth_repository.dart';
 
-/// Bản giả của [AuthRepository] để test không cần khởi tạo Firebase.
+/// Bản giả của [AuthRepository] để test không cần khởi tạo Supabase.
 ///
-/// Hành vi giống Firebase ở điểm quan trọng: sau khi đăng nhập/đăng xuất,
+/// Hành vi giống Supabase ở điểm quan trọng: sau khi đăng nhập/đăng xuất,
 /// stream phiên sẽ phát trạng thái mới.
 class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository({AppUser? initialUser, this.signInFailure})
-    : _currentUser = initialUser;
+  FakeAuthRepository({
+    AppUser? initialUser,
+    this.signInFailure,
+    this.requireEmailConfirmation = false,
+  }) : _currentUser = initialUser;
 
   final StreamController<AppUser?> _controller =
       StreamController<AppUser?>.broadcast();
 
   /// Nếu khác `null`, [signIn] sẽ ném lỗi này (dùng để test hiển thị lỗi).
   Failure? signInFailure;
+  final bool requireEmailConfirmation;
 
   AppUser? _currentUser;
 
@@ -42,12 +46,14 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AppUser> signUp({
+  Future<AppUser?> signUp({
     required String email,
     required String password,
     String? displayName,
   }) async {
-    return _signInAs(email, displayName: displayName);
+    return requireEmailConfirmation
+        ? null
+        : _signInAs(email, displayName: displayName);
   }
 
   @override

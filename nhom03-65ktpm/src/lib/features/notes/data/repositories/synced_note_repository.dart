@@ -18,6 +18,7 @@ class SyncedNoteRepository implements NoteRepository {
     required this.remote,
     required this.currentUserId,
     required this.monitor,
+    this.prepareSubjects,
     this.retryDelay = const Duration(seconds: 5),
   });
 
@@ -25,6 +26,7 @@ class SyncedNoteRepository implements NoteRepository {
   final NotesRemoteDataSource remote;
   final String? Function() currentUserId;
   final SyncMonitor monitor;
+  final Future<void> Function(String userId)? prepareSubjects;
   final Duration retryDelay;
 
   StreamSubscription<List<Note>>? _remoteSubscription;
@@ -117,10 +119,24 @@ class SyncedNoteRepository implements NoteRepository {
   }
 
   @override
-  Future<void> createNote(Note note) async {
+  Future<void> createNote(Note note) => createNoteWithLocalChanges(note);
+
+  /// Ghi dữ liệu cục bộ đi kèm vào cùng cache trước khi đồng bộ ghi chú.
+  Future<void> createNoteWithLocalChanges(
+    Note note, {
+    Future<void> Function(AppDatabase)? writeLocalChanges,
+  }) async {
     final userId = currentUserId();
+    final dao = daoForUser(userId);
     final local = note.copyWith(updatedAt: storageTimestamp(note.updatedAt));
-    await daoForUser(userId).insertNote(local.toCompanion());
+    if (writeLocalChanges == null) {
+      await dao.insertNote(local.toCompanion());
+    } else {
+      await dao.transaction(() async {
+        await dao.insertNote(local.toCompanion());
+        await writeLocalChanges(dao.attachedDatabase);
+      });
+    }
     await _push(userId, local);
   }
 
@@ -173,6 +189,15 @@ class SyncedNoteRepository implements NoteRepository {
       }
       monitor.report(SyncStatus.syncing);
       try {
+        final prepare = prepareSubjects;
+        if (prepare != null && note.subjectId != null) {
+          if (!isUuid(note.subjectId)) {
+            await _refresh(userId);
+            return;
+          }
+          await prepare(userId).timeout(const Duration(seconds: 10));
+          if (!_isCurrent(userId)) return;
+        }
         await remote
             .upsertNote(userId, note)
             .timeout(const Duration(seconds: 10));
@@ -193,6 +218,8 @@ class SyncedNoteRepository implements NoteRepository {
     if (!_isCurrent(userId)) return;
     monitor.report(SyncStatus.syncing);
     try {
+      await prepareSubjects?.call(userId).timeout(const Duration(seconds: 10));
+      if (!_isCurrent(userId)) return;
       final remoteNotes = await load(userId)
           .timeout(const Duration(seconds: 10));
       if (!_isCurrent(userId)) return;

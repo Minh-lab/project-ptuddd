@@ -1,6 +1,17 @@
 # Design System & Luật UI/UX – SmartNote (Nhóm 03, 65KTPM)
 
-> **Mẫu Ghi chú duyệt ngày 27/11/2026.** Dùng [ảnh bảng chủ đề](SmartNote_UI_Reference_Assets/approved-notes.png) với nút tạo cạnh tiêu đề, tìm kiếm dạng pill, lưới thẻ cùng kích thước theo điều chỉnh đã thống nhất. Nhấn **Theo chủ đề** để mở bộ lọc và công cụ hiện có. Token màu và chữ riêng của màn nằm trong `AppTheme.notes` và `NotesTopicColors`.
+> **Màn Ghi chú Cobalt & Slate.** Đặc tả Minh cung cấp dùng nền trắng,
+> bề mặt Slate 100 và màu nhấn `#2563EB`. Mặc định là giao diện sáng,
+> chữ Inter và thẻ màu theo môn. Hàng trợ giúp gồm trắc nghiệm, flashcard và
+> tóm tắt. Bộ lọc mở mặc định, có thể thu gọn. Các tab nằm trên dock Material 3
+> với nút Quét vở ở giữa. Màu và khoảng cách nằm trong `core/theme/`.
+> Đổi sáng/tối từ hồ sơ. Nhãn `AI Quiz` dựa vào lịch sử bài đã nộp.
+
+Bố cục tiếp tục dùng lưới thư viện đã tham khảo Google Keep. [Bottom App Bar
+của Flutter](https://api.flutter.dev/flutter/material/BottomAppBar-class.html)
+là cơ sở triển khai phần khoét cho nút Quét vở. Nút này hiển thị trạng thái
+chờ tích hợp trong nhánh hiện tại. Màn Ghi chú vẫn dùng bộ trạng thái tải,
+rỗng và lỗi của thư viện widget chung.
 
 - **Ban hành:** 22/11/2026, trong phạm vi issue **#4** (Thiết kế UI/UX nền tảng) — người phụ trách: Nguyễn Minh.
 - **Áp dụng cho:** mọi màn hình, widget và PR có thay đổi giao diện trong `nhom03-65ktpm/src`.
@@ -267,6 +278,7 @@ Quy trình bắt buộc cho mỗi màn (không được bỏ bước):
 - [x] Màn đăng nhập/đăng ký theo brand visual + design system trong bộ tham chiếu.
 - [x] Màn danh sách ghi chú theo mockup 02 (lời chào, chip lọc môn, lưới thẻ pastel, lưới/danh sách, 3 trạng thái).
 - [x] Widget test cho component chung.
-- [x] Bottom navigation 4 tab (`AppShell`, mặc định tab Ghi chú) — 3 tab Nhật ký/Thống kê/Cài đặt dùng `ComingSoonPage` tới khi #5/#17 và màn cài đặt được merge. **Chỉ một** thanh điều hướng trong toàn app: trắc nghiệm, đổi lưới/danh sách và đăng xuất là hành động trên AppBar, không lồng `NavigationBar` trong tab.
+- [x] Bottom navigation 4 tab (`AppShell`, mặc định tab Ghi chú) — tab Thống kê đã có màn thật (#17); 2 tab Nhật ký/Cài đặt dùng `ComingSoonPage` tới khi #5 và màn cài đặt được merge. **Chỉ một** thanh điều hướng trong toàn app: trắc nghiệm, đổi lưới/danh sách và đăng xuất là hành động trên AppBar, không lồng `NavigationBar` trong tab.
 - [ ] `SubjectCard`/`ProgressCard`/`StatCard`/BottomSheet helper — chờ #3/#6/#17.
+- [x] Màn Thống kê (#17) theo mẫu Duolingo: thẻ streak (số ngày liên tiếp, kỷ lục, trạng thái hôm nay có biểu tượng + chữ, dải 7 ngày), 3 ô số liệu, biểu đồ cột ghi chú theo tuần (chuyển tuần, so với tuần trước) và 8 tuần gần nhất. Biểu đồ một chuỗi màu `primary` (đạt 4,5:1 nền sáng, 6,9:1 nền tối), cột ≤ 24dp bo 4dp đầu cột, chỉ ghi số trên cột cao nhất; số từng cột xem bằng chạm (tooltip), trình đọc màn hình hoặc nút "Xem dạng bảng". Ngày học = ngày có ít nhất một ghi chú/nhật ký mới (theo `createdAt`, không dùng `updatedAt` vì bị ghi đè khi sửa).
 - [ ] Ảnh màn hình thật của app tham chiếu — cần mở app trên máy thật (xem báo cáo §5.2).

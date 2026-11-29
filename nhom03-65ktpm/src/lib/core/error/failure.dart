@@ -38,12 +38,20 @@ final class AuthFailure extends Failure {
       code == 'timeout';
 }
 
+/// Lỗi trong quá trình quét, chọn hoặc cắt ảnh vở.
+final class ScanFailure extends Failure {
+  const ScanFailure(super.message, {this.isPermissionDenied = false});
+
+  /// Cho biết lỗi xảy ra do người dùng từ chối quyền camera hoặc thư viện ảnh.
+  final bool isPermissionDenied;
+}
+
 /// Lỗi không xác định.
 final class UnexpectedFailure extends Failure {
   const UnexpectedFailure(super.message);
 }
 
-/// Nhóm lỗi khi gọi máy chủ tóm tắt AI (#12).
+/// Nhóm lỗi khi gọi máy chủ tóm tắt hoặc trắc nghiệm AI (#12, #13).
 ///
 /// Tách khỏi [message] để UI quyết định hiển thị nút "Thử lại" hay hướng dẫn
 /// cấu hình, thay vì phải so khớp chuỗi tiếng Việt.
