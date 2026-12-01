@@ -8,13 +8,14 @@
 - **Giảng viên hướng dẫn:** Đỗ Oanh Cường
 - **Thời gian thực hiện:** 16/11/2026 – 28/11/2026 (02 tuần, 4 sprint)
 - **Hạn nộp (deadline):** **28/11/2026**
+- **Cập nhật tình trạng:** 29/11/2026, theo nhánh `nhom03-65ktpm` trên GitHub (commit `bf900a8`)
 
 ## 1. Thông Tin Thành Viên
 
 | STT | Họ và Tên | Mã Sinh Viên | Lớp Sinh Hoạt | Vai Trò | Nhiệm Vụ Phân Công | Đóng Góp (%) | Email |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Nguyễn Minh | 2351170607 | 65KTPM | Trưởng nhóm | Kiến trúc ứng dụng, khởi tạo dự án, Firebase Auth, UI/UX nền tảng, tóm tắt AI | 100% | [email] |
-| 2 | Dương Hải Đăng | 2351170579 | 65KTPM | Thành viên | Tìm kiếm ghi chú, chia sẻ ghi chú, sao lưu và đồng bộ Supabase | 100% | [email] |
+| 1 | Nguyễn Minh | 2351170607 | 65KTPM | Trưởng nhóm | Kiến trúc ứng dụng, khởi tạo dự án, đăng nhập (Firebase Auth, sau chuyển Supabase Auth), UI/UX nền tảng, tóm tắt AI, đồng bộ đa thiết bị, review và tích hợp PR | 100% | [email] |
+| 2 | Dương Hải Đăng | 2351170579 | 65KTPM | Thành viên | Tìm kiếm ghi chú, chia sẻ ghi chú chỉ xem, sao lưu và khôi phục; gợi ý tag AI | 100% | [email] |
 | 3 | Nguyễn Hữu Quân | 2351170612 | 65KTPM | Thành viên | Quét vở, OCR bằng ML Kit, đóng gói APK và CI release | 100% | nguyenhuuquan01122k5@gmail.com |
 | 4 | Mông Thị Bích Hạnh | 2251061770 | 65KTPM | Thành viên | Phân loại theo môn học và tag, nhắc nhở học tập, thống kê streak, tài liệu và báo cáo | 100% | [email] |
 | 5 | Nguyễn Tiến Đạt | 2251161967 | 65KTPM | Thành viên | Ghi chú CRUD và tự lưu, nhật ký hằng ngày, xuất Word, bài kiểm tra trắc nghiệm AI | 100% | [email] |
@@ -23,32 +24,36 @@
 
 ## 2. Phân Công Theo Thành Viên
 
-| Thành viên | Issue | Nội dung | Sprint |
-| --- | --- | --- | --- |
-| **Nguyễn Minh** (nhóm trưởng) | #1 | Khởi tạo dự án Flutter, Clean Architecture | S1 |
-| | #2 | Firebase Auth: đăng nhập, đăng ký, đăng xuất | S1 |
-| | #4 | Thiết kế UI/UX nền tảng: theme, điều hướng, widget dùng chung | S1 |
-| | #12 | Tóm tắt AI: ngắn, dài, gạch ý chính | S3 |
-| | #21 | (P1) Đồng bộ đa thiết bị nâng cao | S4 |
-| **Nguyễn Tiến Đạt** | #3 | Ghi chú CRUD và tự lưu | S1 |
-| | #5 | Nhật ký hằng ngày | S2 |
-| | #11 | Xuất Word nhiều ghi chú ra `.docx` | S3 |
-| | #13 | Bài kiểm tra trắc nghiệm AI, chấm điểm, lưu điểm | S3 |
-| **Mông Thị Bích Hạnh** | #6 | Phân loại theo môn học và tag | S2 |
-| | #10 | Nhắc nhở học tập | S2 |
-| | #17 | Thống kê tuần và chuỗi ngày học (streak) | S4 |
-| | #20 | Tài liệu kỹ thuật, báo cáo cuối kỳ, video demo | S4 |
-| **Nguyễn Hữu Quân** | #8 | Quét vở: chụp/chọn ảnh và cắt ảnh | S2 |
-| | #9 | OCR bằng ML Kit và sửa văn bản sau quét | S2 |
-| | #19 | Đóng gói APK và CI release | S4 |
-| **Dương Hải Đăng** | #7 | Tìm kiếm ghi chú theo tiêu đề và nội dung | S2 |
-| | #14 | Chia sẻ ghi chú với quyền chỉ xem | S3 |
-| | #16 | Sao lưu và khôi phục dữ liệu với Supabase | S4 |
-| | #22 | (P1) Gợi ý tag thông minh bằng AI | S4 |
+Trạng thái lấy theo mã nguồn đã nằm trong nhánh `nhom03-65ktpm` ngày 29/11/2026.
+
+| Thành viên | Issue | Nội dung | Sprint | Trạng thái | Minh chứng |
+| --- | --- | --- | --- | --- | --- |
+| **Nguyễn Minh** (nhóm trưởng) | #1 | Khởi tạo dự án Flutter, Clean Architecture | S1 | Hoàn thành | PR #24 |
+| | #2 | Đăng nhập, đăng ký, đăng xuất (chuyển từ Firebase sang Supabase Auth) | S1 | Hoàn thành | PR #25, #27, #46 |
+| | #4 | Thiết kế UI/UX nền tảng: theme, điều hướng, widget dùng chung | S1 | Hoàn thành | PR #29, #41, #52, #53 |
+| | #12 | Tóm tắt AI: ngắn, dài, gạch ý chính | S3 | Hoàn thành | PR #29, #52 |
+| | #21 | (P1) Đồng bộ đa thiết bị nâng cao | S4 | Hoàn thành | PR #29 |
+| **Nguyễn Tiến Đạt** | #3 | Ghi chú CRUD và tự lưu | S1 | Hoàn thành | PR #26 |
+| | #5 | Nhật ký hằng ngày | S2 | Hoàn thành | PR #42, #43 |
+| | #11 | Xuất Word nhiều ghi chú ra `.docx` | S3 | Hoàn thành | PR #42, #43 |
+| | #13 | Bài kiểm tra trắc nghiệm AI, chấm điểm, lưu điểm | S3 | Hoàn thành | PR #32 |
+| **Mông Thị Bích Hạnh** | #6 | Phân loại theo môn học và tag | S2 | Hoàn thành | PR #42, #43 (commit `ac68703`) |
+| | #10 | Nhắc nhở học tập | S2 | Hoàn thành | PR #42, #43 (commit `e80a2c3`) |
+| | #17 | Thống kê tuần và chuỗi ngày học (streak) | S4 | Hoàn thành | PR #42, #43 (commit `7ca62fa`) |
+| | #20 | Tài liệu kỹ thuật, báo cáo cuối kỳ | S4 | Hoàn thành | `docs/bao_cao_cuoi_ky/` |
+| **Nguyễn Hữu Quân** | #8 | Quét vở: chụp/chọn ảnh và cắt ảnh | S2 | Hoàn thành | PR #44, #47, #54 |
+| | #9 | OCR bằng ML Kit và sửa văn bản sau quét | S2 | Hoàn thành | PR #45, #47, #54 |
+| | #19 | Đóng gói APK và CI release | S4 | Một phần | Build APK bằng lệnh; chưa có GitHub Actions |
+| **Dương Hải Đăng** | #7 | Tìm kiếm ghi chú theo tiêu đề và nội dung | S2 | Hoàn thành | PR #50 |
+| | #14 | Chia sẻ ghi chú với quyền chỉ xem | S3 | Hoàn thành | PR #50 |
+| | #16 | Sao lưu và khôi phục dữ liệu với Supabase | S4 | Hoàn thành | PR #50 |
+| | #22 | (P1) Gợi ý tag thông minh bằng AI | S4 | Chưa làm | Chưa có trong mã nguồn |
 
 > **Cập nhật 22/11/2026:** hoán đổi #4 (UI/UX nền tảng) và #5 (Nhật ký hằng ngày) — Nguyễn Minh nhận #4, Nguyễn Tiến Đạt nhận #5. Milestone/sprint giữ nguyên theo issue.
 
-> **#15 — Bản Web: xem và sửa ghi chú cơ bản (S3) và #18 — Bộ kiểm thử: unit, widget, integration (S4) hiện chưa có người phụ trách.** Cần phân công bổ sung trước 23/11 (#15) và 26/11 (#18).
+> **Cập nhật 29/11/2026:** các PR riêng #28, #38, #39, #40 (Hạnh), #31 (Đạt) và #49 (Đăng) được đóng vì nhóm trưởng gộp mã nguồn qua PR tích hợp (#42, #50) và giữ commit gốc của thành viên qua PR #43. Các issue đã có mã nguồn trong nhánh nhóm cần được đóng trên GitHub cho khớp bảng trên.
+
+> **#15 — Bản Web (S3) và #18 — Bộ kiểm thử (S4) vẫn chưa có người phụ trách.** #18 đạt một phần: mỗi thành viên viết test unit và widget cho phần của mình (291 test, chạy qua toàn bộ), còn thiếu integration test và CI. #15 chưa thực hiện.
 
 ## 3. Tổng Hợp Theo Sprint
 
@@ -92,29 +97,23 @@ fvm use
 # 4. Tải gói phụ thuộc
 fvm flutter pub get
 
-# 5. Tạo file cấu hình môi trường từ mẫu rồi điền khoá
-cp .env.example .env
-
-# 6. Chạy ứng dụng trên thiết bị/emulator
+# 5. Chạy ứng dụng trên thiết bị/emulator
 fvm flutter run
 
-# 7. Chạy kiểm thử
+# 6. Chạy kiểm thử
 fvm flutter test
 
-# 8. Đóng gói APK debug (kiểm tra build)
+# 7. Đóng gói APK debug (kiểm tra build)
 fvm flutter build apk --debug
 ```
 
 ### Cấu hình môi trường
-- **Firebase Auth:** dùng project Firebase của nhóm; file `google-services.json` / `GoogleService-Info.plist` **không commit** (chứa khoá riêng), mỗi thành viên tự tải về đặt đúng vị trí.
-  Nếu chưa có file cấu hình, truyền thẳng khoá khi chạy (không lưu vào mã nguồn):
+- **Supabase** (đăng nhập, dữ liệu, lưu tệp, máy chủ AI): địa chỉ project và **publishable key** công khai của nhóm đã có giá trị mặc định trong `lib/core/services/shared_client_config.dart`, nên chạy được ngay. Muốn dùng project khác, truyền khi chạy:
   ```bash
-  fvm flutter run \
-    --dart-define=FIREBASE_API_KEY=... \
-    --dart-define=FIREBASE_APP_ID=... \
-    --dart-define=FIREBASE_MESSAGING_SENDER_ID=... \
-    --dart-define=FIREBASE_PROJECT_ID=...
+  fvm flutter run     --dart-define=SUPABASE_URL=...     --dart-define=SUPABASE_PUBLISHABLE_KEY=...
   ```
-  Bật **Authentication → Sign-in method → Email/Password** trong Firebase Console trước khi đăng nhập thử; nếu chưa cấu hình, app hiện màn hình "Chưa cấu hình Firebase" thay vì crash.
-- **Supabase:** điền `SUPABASE_URL` và `SUPABASE_ANON_KEY` trong `.env` (mẫu ở `.env.example`); khoá `service_role` **tuyệt đối không** đưa vào app.
-- Chi tiết schema Supabase xem [docs/co_so_du_lieu.md](docs/co_so_du_lieu.md).
+  Khoá `service_role` và khoá Gemini **tuyệt đối không** đưa vào app (test `test/security/no_api_key_test.dart` sẽ chặn).
+- **Đồng bộ nhiều thiết bị:** thêm `--dart-define=SMARTNOTE_ENABLE_SYNC=true` (xem [docs/dong_bo_du_lieu.md](docs/dong_bo_du_lieu.md)).
+- **Xem giao diện không cần tài khoản:** `fvm flutter run -t lib/main_preview.dart` (dữ liệu mẫu, AI chạy chế độ demo).
+- **Máy chủ AI (Edge Function `summarize-note`):** khoá Gemini đặt trong Edge Function Secrets, xem [docs/tom_tat_ai.md](docs/tom_tat_ai.md) §7.
+- Chi tiết schema Supabase xem [docs/co_so_du_lieu.md](docs/co_so_du_lieu.md); tài liệu kỹ thuật đầy đủ và báo cáo cuối kỳ ở [docs/bao_cao_cuoi_ky/](docs/bao_cao_cuoi_ky/).
