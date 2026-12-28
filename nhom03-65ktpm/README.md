@@ -2,6 +2,12 @@
 
 Đồ án học phần Phát Triển Ứng Dụng Di Động: **SmartNote - ứng dụng ghi chép thông minh cho học sinh** (Flutter).
 
+## Báo cáo và slide
+
+- **Báo cáo:** [PDF](docs/Nhom03_SmartNote_BaoCaoBaiTapLon.pdf) | [Word](docs/Nhom03_SmartNote_BaoCaoBaiTapLon.docx)
+- **Slide thuyết trình:** [PowerPoint](docs/Nhom03_SmartNote_SlideThuyetTrinh.pptx)
+- **Thành viên và phân công:** [danhsachnhom.md](danhsachnhom.md)
+
 ## Cấu trúc
 
 ```text
