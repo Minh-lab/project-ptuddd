@@ -40,7 +40,7 @@ Trạng thái lấy theo mã nguồn đã nằm trong nhánh `nhom03-65ktpm` ng�
 | **Mông Thị Bích Hạnh** | #6 | Phân loại theo môn học và tag | S2 | Hoàn thành | PR #42, #43 (commit `ac68703`) |
 | | #10 | Nhắc nhở học tập | S2 | Hoàn thành | PR #42, #43 (commit `e80a2c3`) |
 | | #17 | Thống kê tuần và chuỗi ngày học (streak) | S4 | Hoàn thành | PR #42, #43 (commit `7ca62fa`) |
-| | #20 | Tài liệu kỹ thuật, báo cáo cuối kỳ | S4 | Hoàn thành | `docs/bao_cao_cuoi_ky/` |
+| | #20 | Tài liệu kỹ thuật, báo cáo cuối kỳ | S4 | Hoàn thành | [Báo cáo](docs/Nhom03_SmartNote_BaoCaoBaiTapLon.pdf), [slide](docs/Nhom03_SmartNote_SlideThuyetTrinh.pptx) |
 | **Nguyễn Hữu Quân** | #8 | Quét vở: chụp/chọn ảnh và cắt ảnh | S2 | Hoàn thành | PR #44, #47, #54 |
 | | #9 | OCR bằng ML Kit và sửa văn bản sau quét | S2 | Hoàn thành | PR #45, #47, #54 |
 | | #19 | Đóng gói APK và CI release | S4 | Một phần | Build APK bằng lệnh; chưa có GitHub Actions |
@@ -116,4 +116,4 @@ fvm flutter build apk --debug
 - **Đồng bộ nhiều thiết bị:** thêm `--dart-define=SMARTNOTE_ENABLE_SYNC=true` (xem [docs/dong_bo_du_lieu.md](docs/dong_bo_du_lieu.md)).
 - **Xem giao diện không cần tài khoản:** `fvm flutter run -t lib/main_preview.dart` (dữ liệu mẫu, AI chạy chế độ demo).
 - **Máy chủ AI (Edge Function `summarize-note`):** khoá Gemini đặt trong Edge Function Secrets, xem [docs/tom_tat_ai.md](docs/tom_tat_ai.md) §7.
-- Chi tiết schema Supabase xem [docs/co_so_du_lieu.md](docs/co_so_du_lieu.md); tài liệu kỹ thuật đầy đủ và báo cáo cuối kỳ ở [docs/bao_cao_cuoi_ky/](docs/bao_cao_cuoi_ky/).
+- Chi tiết schema Supabase xem [docs/co_so_du_lieu.md](docs/co_so_du_lieu.md); báo cáo cuối kỳ ở [docs/Nhom03_SmartNote_BaoCaoBaiTapLon.pdf](docs/Nhom03_SmartNote_BaoCaoBaiTapLon.pdf).
